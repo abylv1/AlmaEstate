@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Heart, Menu, UserRound, Plus, X, MapPin, Globe } from 'lucide-react';
+import { Heart, Menu, UserRound, Plus, X, MapPin, Globe, Moon, Sun } from 'lucide-react';
 import '@fontsource-variable/manrope';
 import 'leaflet/dist/leaflet.css';
 import './styles/main.css';
@@ -52,6 +52,25 @@ function Brand() {
     </Link>
   );
 }
+function ThemeSwitch() {
+  const [dark, set] = useState(document.documentElement.dataset.theme === 'dark');
+  function flip() {
+    const next = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem('theme', next);
+    } catch {
+      /* ignore */
+    }
+    set(!dark);
+  }
+  const title = dark ? t('Светлая тема') : t('Тёмная тема');
+  return (
+    <button type="button" className="icon theme-btn" aria-label={title} title={title} onClick={flip}>
+      {dark ? <Sun size={19} /> : <Moon size={19} />}
+    </button>
+  );
+}
 function LangSwitch() {
   return (
     <Dropdown
@@ -99,6 +118,7 @@ function Header() {
         </nav>
         <div className="row nav-actions">
           <LangSwitch />
+          <ThemeSwitch />
           <Link aria-label={t('Избранное')} className="icon" to="/favorites">
             <Heart size={21} />
           </Link>

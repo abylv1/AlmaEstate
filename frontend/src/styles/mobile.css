@@ -77,7 +77,7 @@
     border-radius: 18px;
     border: 1px solid var(--line);
     box-shadow: 0 16px 44px #2b1c1d28;
-    background: white;
+    background: var(--surface);
     font-size: 16px;
   }
   nav a.active:after {
