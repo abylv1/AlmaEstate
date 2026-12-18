@@ -550,3 +550,12 @@
     transition-duration: 0.001s !important;
   }
 }
+
+@media (max-width: 760px) {
+  .area-menu {
+    left: 0;
+    right: 0;
+    width: auto;
+    top: calc(100% + 8px);
+  }
+}
