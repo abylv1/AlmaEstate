@@ -154,9 +154,12 @@ def messages(ident: int, db: DB, user: Member, after: int = Query(0, ge=0)):
         db.commit()
     other = chat.buyer_id if me == "seller" else chat.seller_id
     peer_read = getattr(chat, ("seller" if me == "buyer" else "buyer") + "_read_id")
+    peer = db.get(User, other)
     return {
         "chat": overview(db, chat, user),
         "peer_id": other,
+        "peer_seen": peer.last_seen if peer else None,
+        "now": now(),
         "peer_read_id": peer_read,
         "messages": [show(m, user) for m in rows],
     }

@@ -113,7 +113,13 @@ export type ChatSummary = {
   unread: number;
   updated_at: string;
 };
-export type ChatThread = { chat: ChatSummary; peer_read_id: number; messages: ChatMessage[] };
+export type ChatThread = {
+  chat: ChatSummary;
+  peer_read_id: number;
+  peer_seen: string | null;
+  now: string;
+  messages: ChatMessage[];
+};
 export type AdminChat = {
   id: number;
   property_id: number | null;

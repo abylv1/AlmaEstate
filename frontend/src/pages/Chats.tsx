@@ -26,6 +26,19 @@ function stamp(s: string) {
   const d = new Date(s);
   return Date.now() - d.getTime() < 20 * 3600 * 1000 ? time(s) : day(s);
 }
+/** «в сети» or «был(-а) сегодня в 14:05», measured against the server clock. */
+function presence(seen: string | null, serverNow: string) {
+  if (!seen) return '';
+  const ago = new Date(serverNow).getTime() - new Date(seen).getTime();
+  if (ago < 100 * 1000) return t('в сети');
+  const key = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Almaty' });
+  const today = new Date(serverNow),
+    yesterday = new Date(today.getTime() - 86400000),
+    at = key(new Date(seen));
+  if (at === key(today)) return t('был(-а) сегодня в') + ' ' + time(seen);
+  if (at === key(yesterday)) return t('был(-а) вчера в') + ' ' + time(seen);
+  return t('был(-а)') + ' ' + day(seen);
+}
 function preview(m: ChatMessage | null) {
   if (!m) return t('Нет сообщений');
   if (m.deleted) return t('Сообщение удалено');
@@ -184,6 +197,11 @@ function Thread({ id }: { id: number }) {
         </Link>
         <div className="chat-who">
           <b>{c.peer || t('Пользователь')}</b>
+          {data.peer_seen && (
+            <small className={'chat-presence' + (presence(data.peer_seen, data.now) === t('в сети') ? ' online' : '')}>
+              {presence(data.peer_seen, data.now)}
+            </small>
+          )}
           {c.property_id ? (
             <Link to={'/property/' + c.property_id} className="chat-title">
               {t(c.title)}
