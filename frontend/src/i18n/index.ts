@@ -1,5 +1,6 @@
 import kk from './kk.json';
 import en from './en.json';
+import ru from './ru.json';
 
 export type Lang = 'ru' | 'kk' | 'en';
 export const langs: { code: Lang; label: string; name: string }[] = [
@@ -17,7 +18,8 @@ const saved = (() => {
 })();
 export const lang: Lang = saved === 'kk' || saved === 'en' ? saved : 'ru';
 export const locale = lang === 'en' ? 'en-GB' : lang === 'kk' ? 'kk-KZ' : 'ru-RU';
-const dict: Record<string, string> = lang === 'kk' ? kk : lang === 'en' ? en : {};
+// ru.json only tidies data values (microdistrict names); interface text is written in Russian.
+const dict: Record<string, string> = lang === 'kk' ? kk : lang === 'en' ? en : ru;
 /** Number format: Kazakh uses the same grouping as Russian (65 000 000). */
 export const numberLocale = lang === 'en' ? 'en-GB' : 'ru-RU';
 if (typeof document !== 'undefined') {
@@ -28,6 +30,7 @@ if (typeof document !== 'undefined') {
 
 // Generated values from the CSV import ("Код 3", "2-комнатная квартира, 54 м²").
 function pattern(s: string): string | undefined {
+  if (lang === 'ru') return undefined;
   let m = s.match(/^Код (\d+)$/);
   if (m) return (lang === 'en' ? 'Code ' : 'Код ') + m[1];
   m = s.match(/^(\d+)-комнатная квартира, ([\d.,]+) м²$/);
@@ -41,7 +44,7 @@ function pattern(s: string): string | undefined {
 
 /** Translate a Russian source string. Missing keys fall back to Russian. */
 export function t(s: string): string {
-  if (lang === 'ru' || !s) return s;
+  if (!s) return s;
   const key = s.trim();
   const hit = dict[key] ?? pattern(key);
   if (hit === undefined) return s;

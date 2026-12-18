@@ -98,7 +98,9 @@ export function Source({ item }: { item: Item }) {
   );
 }
 export const place = (p: Item) =>
-  [p.district ? t(p.district) : t('Район не указан'), p.microdistrict].filter(Boolean).join(' · ');
+  [p.district ? t(p.district) : t('Район не указан'), p.microdistrict && t(p.microdistrict)]
+    .filter(Boolean)
+    .join(' · ');
 export function Card({ item: p }: { item: Item }) {
   const loc = useLocation();
   return (

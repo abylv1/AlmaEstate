@@ -4,7 +4,7 @@ import type { Filters } from '../types';
 import { clean, useOptions, short, price } from '../services/api';
 import type { Options } from '../types';
 import { Dropdown, Modal, Problem } from './UI';
-import { t } from '../i18n';
+import { t, locale } from '../i18n';
 export const labels: Filters = {
   q: t('Поиск'),
   district: t('Район'),
@@ -49,7 +49,7 @@ export function Fields({ value: f, change }: FieldsProps) {
   const { data: o, error } = useOptions();
   const sub = [
     ...new Set(o?.microdistricts.filter(([d]) => !f.district || (d || '__unknown') === f.district).map(([, m]) => m)),
-  ];
+  ].sort((a, b) => t(a).localeCompare(t(b), locale, { numeric: true }));
   function pickMicro(m: string) {
     const d = !f.district && o?.microdistricts.find(([, x]) => x === m)?.[0];
     if (d) change('district', d);
@@ -293,24 +293,32 @@ function AreaSearch({ value: f, options: o, type, pick, submit }: AreaProps) {
     return () => document.removeEventListener('mousedown', close);
   }, []);
   const text = norm((f.q || '').trim());
-  const inside = (d: string) => (o?.microdistricts || []).filter(([x]) => x === d).map(([, m]) => m);
+  const byName = (a: string, b: string) => t(a).localeCompare(t(b), locale, { numeric: true });
+  const inside = (d: string) =>
+    (o?.microdistricts || [])
+      .filter(([x]) => x === d)
+      .map(([, m]) => m)
+      .sort(byName);
+  const districts = [...(o?.districts || [])].sort(byName);
+  const has = (v: string) => norm(v).includes(text) || norm(t(v)).includes(text);
   const rows: Row[] = [];
   if (text) {
-    for (const d of o?.districts || []) {
-      const all = norm(d).includes(text);
+    for (const d of districts) {
+      const all = has(d);
       if (all) rows.push({ kind: 'match', district: d, microdistrict: '' });
-      for (const m of inside(d))
-        if (all || norm(m).includes(text)) rows.push({ kind: 'match', district: d, microdistrict: m });
+      for (const m of inside(d)) if (all || has(m)) rows.push({ kind: 'match', district: d, microdistrict: m });
     }
   } else if (step) {
     rows.push({ kind: 'back', district: '', microdistrict: '' });
     rows.push({ kind: 'whole', district: step, microdistrict: '' });
     for (const m of inside(step)) rows.push({ kind: 'micro', district: step, microdistrict: m });
   } else {
-    for (const d of o?.districts || []) rows.push({ kind: 'district', district: d, microdistrict: '' });
+    for (const d of districts) rows.push({ kind: 'district', district: d, microdistrict: '' });
   }
   const chosen =
-    f.district && f.district !== '__unknown' ? [t(f.district), f.microdistrict].filter(Boolean).join(', ') : '';
+    f.district && f.district !== '__unknown'
+      ? [t(f.district), f.microdistrict && t(f.microdistrict)].filter(Boolean).join(', ')
+      : '';
   function openMenu() {
     enter(f.district && f.district !== '__unknown' ? f.district : '');
     point(-1);
@@ -340,11 +348,11 @@ function AreaSearch({ value: f, options: o, type, pick, submit }: AreaProps) {
           {t('Весь')} {t(r.district)}
         </b>
       );
-    if (r.kind === 'micro') return <span>{r.microdistrict}</span>;
+    if (r.kind === 'micro') return <span>{t(r.microdistrict)}</span>;
     return r.microdistrict ? (
       <span>
         <small>{t(r.district)}, </small>
-        {r.microdistrict}
+        {t(r.microdistrict)}
       </span>
     ) : (
       <b>{t(r.district)}</b>
