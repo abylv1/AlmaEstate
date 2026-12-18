@@ -117,6 +117,7 @@ export type ChatThread = {
   chat: ChatSummary;
   peer_read_id: number;
   peer_seen: string | null;
+  peer_online: boolean;
   now: string;
   messages: ChatMessage[];
 };

@@ -1,5 +1,6 @@
 """Buyer ↔ seller chats. Admins can list and delete chats but never read them."""
 
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query
@@ -19,6 +20,18 @@ Msg = ChatMessage
 class Start(BaseModel):
     model_config = ConfigDict(extra="forbid")
     property_id: int
+
+
+class Presence(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    online: bool
+
+
+ONLINE_WINDOW = timedelta(seconds=50)
+
+
+def online(u: User | None) -> bool:
+    return bool(u and not u.away and u.last_seen and u.last_seen > now() - ONLINE_WINDOW)
 
 
 class Text(BaseModel):
@@ -94,6 +107,14 @@ def overview(db, chat: Chat, user) -> dict:
     }
 
 
+@router.post("/presence")
+def presence(body: Presence, db: DB, user: Member):
+    """Heartbeat from a visible tab (online) or a closing/hidden tab (offline)."""
+    db.execute(update(User).where(User.id == user.id).values(last_seen=now(), away=not body.online))
+    db.commit()
+    return {"ok": True}
+
+
 @router.post("/chats", status_code=201)
 def start(body: Start, db: DB, user: Member):
     if user.role == "admin":
@@ -159,6 +180,7 @@ def messages(ident: int, db: DB, user: Member, after: int = Query(0, ge=0)):
         "chat": overview(db, chat, user),
         "peer_id": other,
         "peer_seen": peer.last_seen if peer else None,
+        "peer_online": online(peer),
         "now": now(),
         "peer_read_id": peer_read,
         "messages": [show(m, user) for m in rows],

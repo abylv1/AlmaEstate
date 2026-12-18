@@ -40,6 +40,8 @@ class User(Base):
     enabled: Mapped[bool] = col(server_default=text("true"))
     created_at: Mapped[datetime] = stamp()
     last_seen: Mapped[datetime | None] = col(DateTime(timezone=True))
+    # True once every tab of the user is closed or hidden; cleared by the next heartbeat.
+    away: Mapped[bool] = col(server_default=text("true"))
     __table_args__ = (CheckConstraint("role IN ('buyer','seller','admin')"),)
 
 
