@@ -34,16 +34,13 @@ export function Auth() {
     }
   }
   if (user) {
+    // After sign-in or registration open the page the visitor came from, or the home page.
     const target =
       typeof dest === 'string' && /^\/(?!\/)/.test(dest) && !(dest === '/sell' && user.role !== 'seller')
         ? dest
-        : user.role === 'admin'
-          ? '/admin'
-          : user.role === 'seller'
-            ? sell
-              ? '/sell'
-              : '/seller'
-            : '/account';
+        : sell && user.role === 'seller'
+          ? '/sell'
+          : '/';
     return <Navigate to={target} replace />;
   }
   return (

@@ -8,6 +8,17 @@ import 'leaflet/dist/leaflet.css';
 import './styles/main.css';
 import './styles/pages.css';
 import './styles/mobile.css';
+
+// Scrolling with a mouse wheel or trackpad over a focused number field must scroll
+// the page, not silently change the number.
+document.addEventListener(
+  'wheel',
+  (e) => {
+    const t = e.target;
+    if (t instanceof HTMLInputElement && t.type === 'number' && t === document.activeElement) t.blur();
+  },
+  { passive: true },
+);
 import { Session, useSession } from './hooks/session';
 import { Guard, Empty, Loading } from './components/UI';
 import { Catalog, About } from './pages/Catalog';

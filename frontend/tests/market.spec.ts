@@ -12,7 +12,7 @@ async function signup(page: Page, seller = false) {
   await page.locator('[name=email]').fill((seller ? 'seller' : 'buyer') + '@example.org');
   await page.locator('[name=password]').fill(password);
   await page.getByRole('button', { name: 'Зарегистрироваться' }).click();
-  await expect(page).toHaveURL(seller ? /\/sell$/ : /\/account$/);
+  await expect(page).toHaveURL(seller ? /\/sell$/ : /\/$/);
 }
 test('mobile filters, pagination, detail and clustered map', async ({ page }) => {
   await local(page);
