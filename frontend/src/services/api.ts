@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { Filters, Options } from '../types';
 
-import { t, locale } from '../i18n';
+import { t, locale, numberLocale } from '../i18n';
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -42,7 +42,7 @@ export const useOptions = () => useGet<Options>('/options', true, 60000);
 export const clean = (f: Filters) => Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v != null));
 export const query = (f: Filters) => new URLSearchParams(clean(f)).toString();
 export const href = (path: string, f: Filters) => path + (query(f) ? '?' + query(f) : '');
-export const fmt = (n: number) => n.toLocaleString(locale);
+export const fmt = (n: number) => n.toLocaleString(numberLocale);
 export const price = (n: number) => fmt(n) + ' ₸';
 export const short = (n: number) => fmt(Math.round(n / 10000) / 100) + t(' млн');
 export const when = (s: string) =>

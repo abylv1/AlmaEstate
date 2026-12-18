@@ -18,7 +18,13 @@ const saved = (() => {
 export const lang: Lang = saved === 'kk' || saved === 'en' ? saved : 'ru';
 export const locale = lang === 'en' ? 'en-GB' : lang === 'kk' ? 'kk-KZ' : 'ru-RU';
 const dict: Record<string, string> = lang === 'kk' ? kk : lang === 'en' ? en : {};
-if (typeof document !== 'undefined') document.documentElement.lang = lang;
+/** Number format: Kazakh uses the same grouping as Russian (65 000 000). */
+export const numberLocale = lang === 'en' ? 'en-GB' : 'ru-RU';
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = lang;
+  if (lang === 'kk') document.title = 'AlmaEstate · Алматыдағы пәтерлер';
+  if (lang === 'en') document.title = 'AlmaEstate · Apartments in Almaty';
+}
 
 // Generated values from the CSV import ("Код 3", "2-комнатная квартира, 54 м²").
 function pattern(s: string): string | undefined {
