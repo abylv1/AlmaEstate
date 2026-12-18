@@ -4,36 +4,37 @@ import type { Filters } from '../types';
 import { clean, useOptions, short, price } from '../services/api';
 import type { Options } from '../types';
 import { Modal, Problem } from './UI';
+import { t } from '../i18n';
 export const labels: Filters = {
-  q: 'Поиск',
-  district: 'Район',
-  microdistrict: 'Микрорайон',
-  rooms: 'Комнат',
-  price_min: 'Цена от',
-  price_max: 'Цена до',
-  area_min: 'Площадь от',
-  area_max: 'Площадь до',
-  floor: 'Этаж',
-  floors: 'Этажность дома',
-  year: 'Год постройки',
-  building: 'Тип дома',
-  renovation: 'Ремонт',
-  source: 'Источник',
-  sort: 'Порядок',
-  seller_id: 'Продавец',
+  q: t('Поиск'),
+  district: t('Район'),
+  microdistrict: t('Микрорайон'),
+  rooms: t('Комнат'),
+  price_min: t('Цена от'),
+  price_max: t('Цена до'),
+  area_min: t('Площадь от'),
+  area_max: t('Площадь до'),
+  floor: t('Этаж'),
+  floors: t('Этажность дома'),
+  year: t('Год постройки'),
+  building: t('Тип дома'),
+  renovation: t('Ремонт'),
+  source: t('Источник'),
+  sort: t('Порядок'),
+  seller_id: t('Продавец'),
 };
 export const display = (k: string, v: string) =>
   v === '__unknown'
-    ? 'Не указан'
+    ? t('Не указан')
     : k.startsWith('price_')
       ? price(+v)
       : k.startsWith('area_')
-        ? v + ' м²'
+        ? v + t(' м²')
         : k === 'source'
           ? v === 'csv'
-            ? 'Из базы CSV'
-            : 'От продавца'
-          : v;
+            ? t('Из базы CSV')
+            : t('От продавца')
+          : t(v);
 type Props = { filters: Filters; apply: (next: Filters) => void };
 type FieldsProps = { value: Filters; change: (k: string, v: string) => void };
 const numberKeys = ['price_min', 'price_max', 'area_min', 'area_max', 'year', 'floor', 'floors'];
@@ -60,11 +61,13 @@ export function Fields({ value: f, change }: FieldsProps) {
           value={f[k] || ''}
           onChange={(e) => (k === 'microdistrict' ? pickMicro(e.target.value) : change(k, e.target.value))}
         >
-          <option value="">Любой</option>
+          <option value="">{t('Любой')}</option>
           {list.map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>
+              {t(v)}
+            </option>
           ))}
-          {unknown && <option value="__unknown">Не указан</option>}
+          {unknown && <option value="__unknown">{t('Не указан')}</option>}
         </select>
       </label>
     );
@@ -77,10 +80,10 @@ export function Fields({ value: f, change }: FieldsProps) {
       {numberKeys.map((k) => (
         <label key={k}>
           {labels[k]}
-          {k.startsWith('price') ? ', ₸' : k.startsWith('area') ? ', м²' : ''}
+          {k.startsWith('price') ? ', ₸' : k.startsWith('area') ? t(', м²') : ''}
           <input
             value={f[k] || ''}
-            placeholder={k === 'year' ? 'Например, 2020' : 'Любое'}
+            placeholder={k === 'year' ? t('Например, 2020') : t('Любое')}
             type="number"
             step={k.startsWith('area') ? 'any' : 1}
             min={k === 'year' ? 1800 : k === 'floor' || k === 'floors' ? 1 : 0}
@@ -92,11 +95,11 @@ export function Fields({ value: f, change }: FieldsProps) {
       {select('building', o?.buildings || [])}
       {select('renovation', o?.renovations || [])}
       <label>
-        Источник
+        {t('Источник')}
         <select value={f.source || ''} onChange={(e) => change('source', e.target.value)}>
-          <option value="">Все объекты</option>
-          <option value="seller">От продавца</option>
-          <option value="csv">Из базы CSV</option>
+          <option value="">{t('Все объекты')}</option>
+          <option value="seller">{t('От продавца')}</option>
+          <option value="csv">{t('Из базы CSV')}</option>
         </select>
       </label>
     </div>
@@ -123,7 +126,8 @@ export function Chips({ filters, apply }: Props) {
       ))}
       <button className="clear" onClick={() => apply({})}>
         <RotateCcw size={14} />
-        Сбросить
+
+        {t('Сбросить')}
       </button>
     </div>
   );
@@ -150,7 +154,7 @@ export function SearchBar({ filters, apply }: Props) {
     show(false);
     toggle(false);
   };
-  const range = [f.price_min && 'от ' + short(+f.price_min), f.price_max && 'до ' + short(+f.price_max)]
+  const range = [f.price_min && t('от ') + short(+f.price_min), f.price_max && t('до ') + short(+f.price_max)]
     .filter(Boolean)
     .join(' ');
   return (
@@ -181,14 +185,15 @@ export function SearchBar({ filters, apply }: Props) {
         />
         <div className="room-select">
           <select
-            aria-label="Количество комнат"
+            aria-label={t('Количество комнат')}
             value={f.rooms || ''}
             onChange={(e) => change('rooms', e.target.value)}
           >
-            <option value="">Комнаты</option>
+            <option value="">{t('Комнаты')}</option>
             {roomValues(o?.available_rooms, f.rooms).map((n) => (
               <option value={n} key={n}>
-                {n}-комнатная
+                {n}
+                {t('-комнатная')}
               </option>
             ))}
           </select>
@@ -196,7 +201,7 @@ export function SearchBar({ filters, apply }: Props) {
         </div>
         <div className="money" ref={box}>
           <button type="button" className="price-btn" aria-expanded={money} onClick={() => toggle(!money)}>
-            <span>{range || 'Цена, ₸'}</span>
+            <span>{range || t('Цена, ₸')}</span>
             <ChevronDown size={16} />
           </button>
           {money && (
@@ -208,29 +213,31 @@ export function SearchBar({ filters, apply }: Props) {
                     type="number"
                     min="0"
                     value={f[k] || ''}
-                    placeholder={k === 'price_min' ? 'От' : 'До'}
+                    placeholder={k === 'price_min' ? t('От') : t('До')}
                     onChange={(e) => change(k, e.target.value)}
                   />
                 </label>
               ))}
               <button className="btn" type="button" onClick={() => toggle(false)}>
-                Готово
+                {t('Готово')}
               </button>
             </div>
           )}
         </div>
         <button type="button" className="filter-open btn" onClick={() => show(true)}>
           <SlidersHorizontal size={19} />
-          Фильтры
+
+          {t('Фильтры')}
         </button>
         <button type="submit" className="btn primary">
           <Search size={19} />
-          Найти
+
+          {t('Найти')}
         </button>
       </form>
       {more && (
         <Modal
-          title="Все фильтры"
+          title={t('Все фильтры')}
           wide
           close={() => {
             set(filters);
@@ -248,9 +255,10 @@ export function SearchBar({ filters, apply }: Props) {
             <div className="row between sticky-bottom">
               <button className="link" type="button" onClick={() => set({})}>
                 <RotateCcw size={15} />
-                Сбросить
+
+                {t('Сбросить')}
               </button>
-              <button className="btn">Применить фильтры</button>
+              <button className="btn">{t('Применить фильтры')}</button>
             </div>
           </form>
         </Modal>
@@ -301,7 +309,7 @@ function AreaSearch({ value: f, options: o, type, pick, submit }: AreaProps) {
     for (const d of o?.districts || []) rows.push({ kind: 'district', district: d, microdistrict: '' });
   }
   const chosen =
-    f.district && f.district !== '__unknown' ? [f.district, f.microdistrict].filter(Boolean).join(', ') : '';
+    f.district && f.district !== '__unknown' ? [t(f.district), f.microdistrict].filter(Boolean).join(', ') : '';
   function openMenu() {
     enter(f.district && f.district !== '__unknown' ? f.district : '');
     point(-1);
@@ -315,23 +323,30 @@ function AreaSearch({ value: f, options: o, type, pick, submit }: AreaProps) {
     show(false);
   }
   function label(r: Row) {
-    if (r.kind === 'back') return <span className="area-back">← Все районы</span>;
+    if (r.kind === 'back') return <span className="area-back">{t('← Все районы')}</span>;
     if (r.kind === 'district')
       return (
         <>
-          <span>{r.district}</span>
-          <small>{inside(r.district).length} мкр. ›</small>
+          <span>{t(r.district)}</span>
+          <small>
+            {inside(r.district).length} {t('мкр. ›')}
+          </small>
         </>
       );
-    if (r.kind === 'whole') return <b>Весь {r.district}</b>;
+    if (r.kind === 'whole')
+      return (
+        <b>
+          {t('Весь')} {t(r.district)}
+        </b>
+      );
     if (r.kind === 'micro') return <span>{r.microdistrict}</span>;
     return r.microdistrict ? (
       <span>
-        <small>{r.district}, </small>
+        <small>{t(r.district)}, </small>
         {r.microdistrict}
       </span>
     ) : (
-      <b>{r.district}</b>
+      <b>{t(r.district)}</b>
     );
   }
   return (
@@ -339,13 +354,13 @@ function AreaSearch({ value: f, options: o, type, pick, submit }: AreaProps) {
       <label className="search-text">
         <MapPin size={21} />
         <input
-          aria-label="Поиск квартир"
+          aria-label={t('Поиск квартир')}
           role="combobox"
           aria-expanded={open}
           aria-controls="area-list"
           autoComplete="off"
           className={chosen && !f.q ? 'picked' : ''}
-          placeholder={(!f.q && chosen) || 'Район, микрорайон или адрес'}
+          placeholder={(!f.q && chosen) || t('Район, микрорайон или адрес')}
           maxLength={120}
           value={f.q || ''}
           onFocus={openMenu}
@@ -368,7 +383,7 @@ function AreaSearch({ value: f, options: o, type, pick, submit }: AreaProps) {
           }}
         />
         {chosen && (
-          <button type="button" className="area-clear" aria-label="Убрать район" onClick={() => pick('', '')}>
+          <button type="button" className="area-clear" aria-label={t('Убрать район')} onClick={() => pick('', '')}>
             <X size={16} />
           </button>
         )}
@@ -400,9 +415,10 @@ function AreaSearch({ value: f, options: o, type, pick, submit }: AreaProps) {
       )}
       {open && text && !rows.length && (
         <div className="area-menu empty">
-          Нет такого района или микрорайона. Нажмите «Найти», чтобы искать по адресу.
+          {t('Нет такого района или микрорайона. Нажмите «Найти», чтобы искать по адресу.')}
           <button type="button" className="link" onClick={submit}>
-            Найти «{f.q}»
+            {t('Найти «')}
+            {f.q}»
           </button>
         </div>
       )}

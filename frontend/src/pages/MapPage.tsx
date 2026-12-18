@@ -11,6 +11,7 @@ import { useSession } from '../hooks/session';
 import type { MarkerRow, Point, Filters } from '../types';
 import { bands, bandOf, perMeter } from '../services/bands';
 
+import { t } from '../i18n';
 type Sums = { cost: number; size: number };
 const sums = (r: MarkerRow): Sums => (r[3] > 0 && r[5] > 0 ? { cost: r[3], size: r[5] } : { cost: 0, size: 0 });
 function Legend() {
@@ -18,7 +19,7 @@ function Legend() {
   return (
     <div className={'map-legend' + (open ? '' : ' closed')}>
       <button type="button" className="legend-head" aria-expanded={open} onClick={() => show(!open)}>
-        Цена за м², ₸
+        {t('Цена за м², ₸')}
         <ChevronsUpDown size={14} />
       </button>
       {open && (
@@ -32,10 +33,11 @@ function Legend() {
             ))}
             <li>
               <i className="dot band-0" />
-              Площадь не указана
+
+              {t('Площадь не указана')}
             </li>
           </ul>
-          <p>Кружок с числом — несколько квартир рядом, цвет показывает их среднюю цену за м².</p>
+          <p>{t('Кружок с числом — несколько квартир рядом, цвет показывает их среднюю цену за м².')}</p>
         </>
       )}
     </div>
@@ -117,8 +119,8 @@ export default function MapPage() {
         const band = 'band-' + bandOf(ppm);
         const marker = L.marker(pt, {
           title:
-            (multi ? 'Объектов · ' + label : price(p.row[3])) +
-            (ppm ? (multi ? ' · в среднем ' : ' · ') + fmt(Math.round(ppm)) + ' ₸/м²' : ''),
+            (multi ? t('Объектов · ') + label : price(p.row[3])) +
+            (ppm ? (multi ? t(' · в среднем ') : ' · ') + fmt(Math.round(ppm)) + t(' ₸/м²') : ''),
           icon: L.divIcon({
             className: (multi ? 'bundle ' : 'price-marker ') + band,
             html: label,
@@ -163,55 +165,61 @@ export default function MapPage() {
     <main className="map-page">
       <aside className={open ? 'panel open' : 'panel'}>
         <div className="row between">
-          <h2>Фильтры</h2>
+          <h2>{t('Фильтры')}</h2>
           <button className="link" onClick={() => set({})}>
-            Сбросить
+            {t('Сбросить')}
           </button>
-          <button className="icon mob" onClick={() => toggle(false)} aria-label="Закрыть">
+          <button className="icon mob" onClick={() => toggle(false)} aria-label={t('Закрыть')}>
             <X />
           </button>
         </div>
         <label>
-          Поиск
+          {t('Поиск')}
           <input
-            placeholder="Район, адрес или номер"
+            placeholder={t('Район, адрес или номер')}
             value={f.q || ''}
             onChange={(e) => set(changed(f, 'q', e.target.value))}
           />
         </label>
         <Fields value={f} change={(k, v) => set(changed(f, k, v))} />
         <div className="map-result">
-          {error ? <Problem error={error} /> : <b>{isFetching ? 'Ищем…' : fmt(data?.length || 0) + ' на карте'}</b>}
+          {error ? (
+            <Problem error={error} />
+          ) : (
+            <b>{isFetching ? t('Ищем…') : fmt(data?.length || 0) + t(' на карте')}</b>
+          )}
           <Link className="btn" to={href('/catalog', f)}>
-            <List size={17} />К списку квартир
+            <List size={17} />
+            {t('К списку квартир')}
           </Link>
           <button className="btn mob outline" onClick={() => toggle(false)}>
-            Посмотреть на карте
+            {t('Посмотреть на карте')}
           </button>
         </div>
       </aside>
       <div className="map-stage">
-        <div ref={node} className="full-map" aria-label="Карта квартир Алматы" />
+        <div ref={node} className="full-map" aria-label={t('Карта квартир Алматы')} />
         <div className="map-tools">
           <button className="btn mob" onClick={() => toggle(true)}>
             <SlidersHorizontal size={16} />
-            Фильтры {data ? fmt(data.length) : ''}
+            {t('Фильтры')} {data ? fmt(data.length) : ''}
           </button>
           <Link className="btn mob outline" to={href('/catalog', f)}>
             <List size={16} />
-            Список
+
+            {t('Список')}
           </Link>
           <button
-            title="Центрировать на Алматы"
-            aria-label="Центрировать на Алматы"
+            title={t('Центрировать на Алматы')}
+            aria-label={t('Центрировать на Алматы')}
             className="icon"
             onClick={() => map?.flyTo(center, 12)}
           >
             <LocateFixed />
           </button>
           <button
-            title="Показать все точки"
-            aria-label="Показать все точки"
+            title={t('Показать все точки')}
+            aria-label={t('Показать все точки')}
             className="icon"
             onClick={() => map && data && fit(map, data, true)}
           >
@@ -220,13 +228,13 @@ export default function MapPage() {
         </div>
         <Legend />
         {!open && (error || data?.length === 0) && (
-          <div className="map-none">{error ? <Problem error={error} /> : 'По заданным условиям квартир нет'}</div>
+          <div className="map-none">{error ? <Problem error={error} /> : t('По заданным условиям квартир нет')}</div>
         )}
         {picked.length > 0 && (
           <div className="preview">
             <div className="row between">
-              <b>{picked.length === 1 ? 'Квартира' : 'Объектов в этой точке · ' + picked.length}</b>
-              <button aria-label="Закрыть" className="icon" onClick={() => select([])}>
+              <b>{picked.length === 1 ? t('Квартира') : t('Объектов в этой точке · ') + picked.length}</b>
+              <button aria-label={t('Закрыть')} className="icon" onClick={() => select([])}>
                 <X size={17} />
               </button>
             </div>
@@ -240,12 +248,13 @@ export default function MapPage() {
                 <div>
                   <strong>{price(r[3])}</strong>
                   <p>
-                    {r[4]}-комн. · {r[5]} м² · № {r[0]}
+                    {r[4]}
+                    {t('-комн. ·')} {r[5]} {t('м² · №')} {r[0]}
                   </p>
                   {perMeter(r[3], r[5]) > 0 && (
                     <p className="ppm">
                       <i className={'dot band-' + bandOf(perMeter(r[3], r[5]))} />
-                      {fmt(Math.round(perMeter(r[3], r[5])))} ₸/м²
+                      {fmt(Math.round(perMeter(r[3], r[5])))} {t('₸/м²')}
                     </p>
                   )}
                 </div>

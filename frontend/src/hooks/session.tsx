@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api, useGet } from '../services/api';
 import type { User } from '../types';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { t } from '../i18n';
 type State = {
   user: User | null;
   busy: boolean;
@@ -43,12 +44,10 @@ export function Session({ children }: { children: ReactNode }) {
     await api('/auth/logout', 'POST', {});
     refresh(null);
     nav('/');
-    notify('Вы вышли из аккаунта');
+    notify(t('Вы вышли из аккаунта'));
   }
   return (
-    <Context.Provider
-      value={{ user: me.data ?? null, busy: me.isLoading, notify, requireUser, refresh, logout }}
-    >
+    <Context.Provider value={{ user: me.data ?? null, busy: me.isLoading, notify, requireUser, refresh, logout }}>
       {children}
       {message && (
         <div className="toast" role="status">

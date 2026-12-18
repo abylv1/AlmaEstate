@@ -5,18 +5,15 @@ import { Link } from 'react-router-dom';
 import type { Point } from '../types';
 import { draw, streets, labelTile } from '../services/streets';
 
+import { t } from '../i18n';
 export const center: Point = [43.245, 76.906];
-const credit =
-  '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
+const credit = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 class CityLayer extends L.GridLayer {
   createTile(coords: L.Coords) {
     const tile = document.createElement('canvas');
     tile.width = tile.height = 512;
     const factor = 2 ** coords.z;
-    const c = L.CRS.EPSG3857.pointToLatLng(
-      L.point((coords.x + 0.5) * 256, (coords.y + 0.5) * 256),
-      coords.z,
-    );
+    const c = L.CRS.EPSG3857.pointToLatLng(L.point((coords.x + 0.5) * 256, (coords.y + 0.5) * 256), coords.z);
     streets()
       .then((index) => {
         draw(tile, index, c.lat, c.lng, 36000000 / factor);
@@ -39,7 +36,7 @@ export function useMap(point: Point = center, zoom = 12) {
       preferCanvas: true,
     }).setView(point, zoom);
     m.attributionControl.setPrefix(false);
-    L.control.zoom({ position: 'topright', zoomInTitle: 'Приблизить', zoomOutTitle: 'Отдалить' }).addTo(m);
+    L.control.zoom({ position: 'topright', zoomInTitle: t('Приблизить'), zoomOutTitle: t('Отдалить') }).addTo(m);
     const local = new CityLayer({
       zIndex: 1,
       attribution: credit,
@@ -70,7 +67,7 @@ export function useMap(point: Point = center, zoom = 12) {
     });
     osm.addTo(m);
     layers.addTo(m);
-    layers.getContainer()?.querySelector('a')?.setAttribute('title', 'Слои карты');
+    layers.getContainer()?.querySelector('a')?.setAttribute('title', t('Слои карты'));
     const resize = new ResizeObserver(() => m.invalidateSize({ pan: false }));
     resize.observe(element);
     ready(m);
@@ -89,15 +86,7 @@ export const locationIcon = L.divIcon({
   iconSize: [28, 28],
   iconAnchor: [14, 27],
 });
-export function MiniMap({
-  value,
-  pick,
-  ident,
-}: {
-  value: Point | null;
-  pick?: (p: Point) => void;
-  ident?: number;
-}) {
+export function MiniMap({ value, pick, ident }: { value: Point | null; pick?: (p: Point) => void; ident?: number }) {
   const { node, map } = useMap(value || center, value ? 16 : 12);
   const point = useRef<L.Marker | null>(null);
   const callback = useRef(pick);
@@ -116,9 +105,7 @@ export function MiniMap({
   useEffect(() => {
     if (!map || !value) return;
     if (!point.current) {
-      point.current = L.marker(value, { icon: locationIcon, draggable: !!pick, interactive: !!pick }).addTo(
-        map,
-      );
+      point.current = L.marker(value, { icon: locationIcon, draggable: !!pick, interactive: !!pick }).addTo(map);
       point.current.on('dragend', () => {
         const p = point.current!.getLatLng();
         callback.current?.([+p.lat.toFixed(7), +p.lng.toFixed(7)]);
@@ -128,10 +115,10 @@ export function MiniMap({
   }, [map, value, pick]);
   return (
     <div className="mini-wrap">
-      <div ref={node} className={'mini ' + (pick ? 'picker' : '')} aria-label="Местоположение квартиры" />
+      <div ref={node} className={'mini ' + (pick ? 'picker' : '')} aria-label={t('Местоположение квартиры')} />
       {ident && (
         <Link id="full-map-link" to={'/map?focus=' + ident} className="btn outline expand-map">
-          На большую карту
+          {t('На большую карту')}
           <ArrowUpRight size={17} />
         </Link>
       )}

@@ -6,6 +6,7 @@ import { useSession } from '../hooks/session';
 import { place } from './Cards';
 import { Empty } from './UI';
 
+import { t } from '../i18n';
 export function Metrics({ values }: { values: [string, number][] }) {
   return (
     <div className="metrics">
@@ -26,23 +27,23 @@ export function Manage({ items, admin = false }: { items: Item[]; admin?: boolea
     let note = null;
     if (
       status === 'delete' &&
-      !confirm('Удалить объект № ' + p.id + ', фотографии и обращения? Это действие нельзя отменить.')
+      !confirm(t('Удалить объект № ') + p.id + t(', фотографии и обращения? Это действие нельзя отменить.'))
     )
       return;
     if (status === 'rejected') {
-      note = prompt('Почему объявление отклонено?');
+      note = prompt(t('Почему объявление отклонено?'));
       if (!note?.trim()) return;
     }
     try {
       if (status === 'delete') await api(url + '?version=' + p.revision, 'DELETE', {});
       else await api(url + '/status', 'PATCH', { status, note, revision: p.revision });
       refresh();
-      notify('Изменения сохранены');
+      notify(t('Изменения сохранены'));
     } catch (e) {
       notify(errorOf(e));
     }
   }
-  if (!items.length) return <Empty title="Здесь пока нет объявлений" />;
+  if (!items.length) return <Empty title={t('Здесь пока нет объявлений')} />;
   return (
     <div className="manage">
       {items.map((p) => (
@@ -51,15 +52,11 @@ export function Manage({ items, admin = false }: { items: Item[]; admin?: boolea
             <div className="row">
               <span className={'badge ' + p.status}>{statuses[p.status]}</span>
               <small>
-                № {p.id} · {p.source === 'csv' ? 'CSV' : 'Продавец № ' + p.seller_id}
+                № {p.id} · {p.source === 'csv' ? 'CSV' : t('Продавец № ') + p.seller_id}
               </small>
             </div>
-            <Link
-              className="row-title"
-              to={'/property/' + p.id}
-              state={{ from: loc.pathname + loc.search }}
-            >
-              {p.title} · {price(p.price)}
+            <Link className="row-title" to={'/property/' + p.id} state={{ from: loc.pathname + loc.search }}>
+              {t(p.title)} · {price(p.price)}
             </Link>
             <small>{place(p)}</small>
             {p.note && <p className="warning">{p.note}</p>}
@@ -76,20 +73,22 @@ export function Manage({ items, admin = false }: { items: Item[]; admin?: boolea
             {admin && p.status !== 'published' && (
               <button className="btn" onClick={() => action(p, 'published')}>
                 <Check size={15} />
-                Одобрить
+
+                {t('Одобрить')}
               </button>
             )}
             {admin && p.status !== 'rejected' && (
               <button className="btn outline" onClick={() => action(p, 'rejected')}>
                 <X size={15} />
-                Отклонить
+
+                {t('Отклонить')}
               </button>
             )}
             {['published', 'pending'].includes(p.status) && (
               <button
                 className="icon"
-                title="Снять с публикации"
-                aria-label="Снять с публикации"
+                title={t('Снять с публикации')}
+                aria-label={t('Снять с публикации')}
                 onClick={() => action(p, 'inactive')}
               >
                 <Pause size={16} />
@@ -98,16 +97,17 @@ export function Manage({ items, admin = false }: { items: Item[]; admin?: boolea
             {!admin && p.status === 'inactive' && (
               <button className="btn outline" onClick={() => action(p, 'pending')}>
                 <Play size={16} />
-                На проверку
+
+                {t('На проверку')}
               </button>
             )}
-            <Link aria-label="Изменить" title="Изменить" className="icon" to={'/edit/' + p.id}>
+            <Link aria-label={t('Изменить')} title={t('Изменить')} className="icon" to={'/edit/' + p.id}>
               <PenLine size={16} />
             </Link>
             <button
               className="icon danger"
-              aria-label="Удалить"
-              title="Удалить"
+              aria-label={t('Удалить')}
+              title={t('Удалить')}
               onClick={() => action(p, 'delete')}
             >
               <Trash2 size={16} />

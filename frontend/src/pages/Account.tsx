@@ -8,6 +8,7 @@ import { Manage, Metrics } from '../components/Manage';
 import { Empty, Loading, Problem, Pages } from '../components/UI';
 import type { Filters, Inquiry, Page, Item, Rollup, User } from '../types';
 
+import { t } from '../i18n';
 export function Settings() {
   const { user, refresh, notify } = useSession();
   const [error, fail] = useState('');
@@ -21,7 +22,7 @@ export function Settings() {
         await api('/auth/password', 'PUT', raw);
         form.reset();
       } else refresh(await api<User>('/auth/me', 'PUT', { ...raw, phone: raw.phone || null }));
-      notify(password ? 'Пароль изменён. Остальные сеансы завершены.' : 'Профиль сохранён');
+      notify(password ? t('Пароль изменён. Остальные сеансы завершены.') : t('Профиль сохранён'));
     } catch (err) {
       fail(errorOf(err));
     }
@@ -29,30 +30,30 @@ export function Settings() {
   return (
     <div className="stack">
       <form className="stack surface" onSubmit={(e) => save(e)}>
-        <h2>Профиль</h2>
+        <h2>{t('Профиль')}</h2>
         <div className="fields">
           <label>
-            Имя
+            {t('Имя')}
             <input name="name" required minLength={2} maxLength={90} defaultValue={user?.name} />
           </label>
           <label>
-            Телефон
+            {t('Телефон')}
             <input name="phone" type="tel" defaultValue={user?.phone || ''} />
           </label>
         </div>
         <label>
-          О себе
+          {t('О себе')}
           <textarea rows={3} maxLength={1000} name="bio" defaultValue={user?.bio || ''} />
         </label>
-        {user?.role === 'seller' && <small>Имя, описание и телефон видны в ваших объявлениях.</small>}
-        <button className="btn">Сохранить профиль</button>
+        {user?.role === 'seller' && <small>{t('Имя, описание и телефон видны в ваших объявлениях.')}</small>}
+        <button className="btn">{t('Сохранить профиль')}</button>
       </form>
       {error && <Problem error={error} />}
       <form className="stack surface" onSubmit={(e) => save(e, true)}>
-        <h2>Смена пароля</h2>
+        <h2>{t('Смена пароля')}</h2>
         <div className="fields">
           <label>
-            Текущий пароль
+            {t('Текущий пароль')}
             <input
               type="password"
               name="current"
@@ -63,7 +64,7 @@ export function Settings() {
             />
           </label>
           <label>
-            Новый пароль
+            {t('Новый пароль')}
             <input
               type="password"
               name="password"
@@ -74,7 +75,7 @@ export function Settings() {
             />
           </label>
         </div>
-        <button className="btn outline">Изменить пароль</button>
+        <button className="btn outline">{t('Изменить пароль')}</button>
       </form>
     </div>
   );
@@ -86,33 +87,33 @@ function Messages() {
     try {
       await api('/inquiries/' + id, 'PATCH', { status, reply });
       refresh();
-      notify('Обращение обновлено');
+      notify(t('Обращение обновлено'));
     } catch (e) {
       notify(errorOf(e));
     }
   }
   if (error) return <Problem error={error} />;
   if (!data) return <Loading />;
-  if (!data.length) return <Empty title="Сообщений пока нет" />;
+  if (!data.length) return <Empty title={t('Сообщений пока нет')} />;
   return (
     <div className="stack">
       {data.map((i) => (
         <section className="stack surface" key={i.id}>
           <div className="row between">
             <small>
-              {i.incoming ? 'От · ' + i.author : 'Ваше сообщение'} · {when(i.created_at)}
+              {i.incoming ? t('От · ') + i.author : t('Ваше сообщение')} · {when(i.created_at)}
             </small>
             <span className="badge">
-              {{ new: 'Новое', answered: 'Есть ответ', closed: 'Закрыто' }[i.status]}
+              {{ new: t('Новое'), answered: t('Есть ответ'), closed: t('Закрыто') }[i.status]}
             </span>
           </div>
           <Link className="row-title" to={'/property/' + i.property_id}>
-            {i.title}
+            {t(i.title)}
           </Link>
           <p className="multiline">{i.message}</p>
           {i.reply && (
             <div className="reply multiline">
-              <b>Ответ продавца</b>
+              <b>{t('Ответ продавца')}</b>
               <p>{i.reply}</p>
             </div>
           )}
@@ -129,20 +130,20 @@ function Messages() {
                 required
                 maxLength={1600}
                 rows={2}
-                placeholder="Ответить покупателю"
+                placeholder={t('Ответить покупателю')}
                 defaultValue={i.reply || ''}
               />
               <div className="row">
-                <button className="btn">Отправить ответ</button>
+                <button className="btn">{t('Отправить ответ')}</button>
                 <button className="link" type="button" onClick={() => update(i.id, 'closed')}>
-                  Закрыть обращение
+                  {t('Закрыть обращение')}
                 </button>
               </div>
             </form>
           )}
           {i.incoming && i.status === 'closed' && (
             <button className="link" onClick={() => update(i.id, 'new')}>
-              Открыть снова
+              {t('Открыть снова')}
             </button>
           )}
         </section>
@@ -151,14 +152,10 @@ function Messages() {
   );
 }
 function History() {
-  const { data, error } = useGet<{ id: number; filters: Filters; created_at: string }[]>(
-      '/history',
-      true,
-      0,
-    ),
+  const { data, error } = useGet<{ id: number; filters: Filters; created_at: string }[]>('/history', true, 0),
     { refresh, notify } = useSession();
   async function clear() {
-    if (!confirm('Очистить историю поиска?')) return;
+    if (!confirm(t('Очистить историю поиска?'))) return;
     try {
       await api('/history', 'DELETE', {});
       refresh();
@@ -170,16 +167,16 @@ function History() {
   if (!data) return <Loading />;
   if (!data.length)
     return (
-      <Empty title="История поиска пуста">
+      <Empty title={t('История поиска пуста')}>
         <Link className="link" to="/catalog">
-          Подобрать квартиру
+          {t('Подобрать квартиру')}
         </Link>
       </Empty>
     );
   return (
     <div className="stack">
       <button className="link" onClick={clear}>
-        Очистить историю
+        {t('Очистить историю')}
       </button>
       {data.map((i) => (
         <Link key={i.id} className="surface row between" to={href('/catalog', i.filters)}>
@@ -209,24 +206,24 @@ function Seller() {
       {stats && (
         <Metrics
           values={[
-            ['Все объекты', stats.total],
-            ['Опубликовано', stats.published],
-            ['На проверке', stats.pending],
-            ['Просмотры', stats.views],
-            ['В избранном', stats.likes],
-            ['Обращения', stats.inquiries],
+            [t('Все объекты'), stats.total],
+            [t('Опубликовано'), stats.published],
+            [t('На проверке'), stats.pending],
+            [t('Просмотры'), stats.views],
+            [t('В избранном'), stats.likes],
+            [t('Обращения'), stats.inquiries],
           ]}
         />
       )}
       <div className="row between">
-        <h2>Мои объявления</h2>
+        <h2>{t('Мои объявления')}</h2>
         <select
-          aria-label="Статус"
+          aria-label={t('Статус')}
           className="auto"
           value={state}
           onChange={(e) => set({ status: e.target.value })}
         >
-          <option value="">Все статусы</option>
+          <option value="">{t('Все статусы')}</option>
           {Object.entries(statuses).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
@@ -270,27 +267,29 @@ export default function Account({ seller = false }: { seller?: boolean }) {
           {user.role === 'seller' && (
             <Link className="btn" to="/sell">
               <Plus size={17} />
-              Добавить квартиру
+
+              {t('Добавить квартиру')}
             </Link>
           )}
           {user.role === 'admin' && (
             <Link className="btn" to="/admin">
-              Панель управления
+              {t('Панель управления')}
             </Link>
           )}
           <button className="btn outline" onClick={() => logout().catch((e) => notify(errorOf(e)))}>
             <LogOut size={16} />
-            Выйти
+
+            {t('Выйти')}
           </button>
         </div>
       </div>
       <div className="tabline">
         {user.role === 'seller' && (
           <Link className={tab === 'properties' ? 'on' : ''} to="/seller">
-            Мои объекты
+            {t('Мои объекты')}
           </Link>
         )}
-        {Object.entries({ profile: 'Профиль', messages: 'Сообщения', history: 'История поиска' }).map(
+        {Object.entries({ profile: t('Профиль'), messages: t('Сообщения'), history: t('История поиска') }).map(
           ([k, v]) => (
             <button key={k} className={tab === k ? 'on' : ''} onClick={() => set({ tab: k })}>
               {v}
@@ -299,7 +298,8 @@ export default function Account({ seller = false }: { seller?: boolean }) {
         )}
         <Link to="/favorites">
           <Heart size={15} />
-          Избранное
+
+          {t('Избранное')}
         </Link>
       </div>
       {tab === 'properties' && user.role === 'seller' ? (

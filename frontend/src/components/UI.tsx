@@ -5,11 +5,13 @@ import { useSession } from '../hooks/session';
 import { errorOf } from '../services/api';
 import type { Role } from '../types';
 
+import { t } from '../i18n';
 export function Loading() {
   return (
     <div className="loading" role="status">
       <LoaderCircle className="spin" />
-      Загрузка…
+
+      {t('Загрузка…')}
     </div>
   );
 }
@@ -63,7 +65,7 @@ export function Modal({
       <section>
         <div className="row between">
           <h2>{title}</h2>
-          <button className="icon" onClick={close} aria-label="Закрыть" type="button">
+          <button className="icon" onClick={close} aria-label={t('Закрыть')} type="button">
             <X />
           </button>
         </div>
@@ -85,16 +87,14 @@ export function Pages({
 }) {
   const max = Math.ceil(total / size);
   if (max <= 1 && page === 1) return null;
-  const numbers = [...new Set([1, page - 1, page, page + 1, max])].filter(
-    (n) => n > 0 && n <= Math.max(1, max),
-  );
+  const numbers = [...new Set([1, page - 1, page, page + 1, max])].filter((n) => n > 0 && n <= Math.max(1, max));
   return (
     <div className="pages row">
       <button
         className="icon"
         disabled={page <= 1}
         onClick={() => onPage(page - 1)}
-        aria-label="Предыдущая страница"
+        aria-label={t('Предыдущая страница')}
       >
         <ChevronLeft />
       </button>
@@ -114,7 +114,7 @@ export function Pages({
         className="icon"
         disabled={page >= max}
         onClick={() => onPage(page + 1)}
-        aria-label="Следующая страница"
+        aria-label={t('Следующая страница')}
       >
         <ChevronRight />
       </button>
@@ -135,12 +135,12 @@ export function Guard({ roles, children }: { roles?: Role[]; children: ReactNode
     );
   if (roles && !roles.includes(user.role))
     return (
-      <Empty title="Раздел недоступен для этой роли">
+      <Empty title={t('Раздел недоступен для этой роли')}>
         {roles.includes('seller') && (
-          <p>Для размещения нужен аккаунт продавца. Выйдите и зарегистрируйтесь как продавец.</p>
+          <p>{t('Для размещения нужен аккаунт продавца. Выйдите и зарегистрируйтесь как продавец.')}</p>
         )}
         <Link to="/account" className="btn">
-          Мой профиль
+          {t('Мой профиль')}
         </Link>
       </Empty>
     );

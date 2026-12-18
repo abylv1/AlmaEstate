@@ -5,6 +5,7 @@ import { useSession } from '../hooks/session';
 import { api, errorOf } from '../services/api';
 import type { User } from '../types';
 
+import { t } from '../i18n';
 export function Auth() {
   const { user, refresh } = useSession(),
     [params] = useSearchParams(),
@@ -47,51 +48,52 @@ export function Auth() {
     <main className="wrap auth">
       <div className="auth-art">
         <h1>
-          Алматы
+          {t('Алматы')}
           <br />
-          ближе, чем кажется.
+
+          {t('ближе, чем кажется.')}
         </h1>
       </div>
       <form onSubmit={submit} className="stack">
         <h2>
           {create
             ? sell
-              ? 'Аккаунт продавца'
-              : 'Создать аккаунт'
+              ? t('Аккаунт продавца')
+              : t('Создать аккаунт')
             : typeof dest === 'string' && dest.startsWith('/admin')
-              ? 'Вход в панель управления'
+              ? t('Вход в панель управления')
               : typeof dest === 'string' && dest.startsWith('/seller')
-                ? 'Вход в кабинет продавца'
-                : 'Войти в AlmaEstate'}
+                ? t('Вход в кабинет продавца')
+                : t('Войти в AlmaEstate')}
         </h2>
         {create && (
           <>
             <div className="tabs">
               {['buyer', 'seller'].map((r) => (
                 <button type="button" key={r} className={role === r ? 'on' : ''} onClick={() => choose(r)}>
-                  {r === 'seller' ? 'Продавец' : 'Покупатель'}
+                  {r === 'seller' ? t('Продавец') : t('Покупатель')}
                 </button>
               ))}
             </div>
             <label>
-              Имя
+              {t('Имя')}
               <input required minLength={2} maxLength={90} name="name" autoComplete="name" />
             </label>
             {role === 'seller' && (
               <label>
-                Телефон для объявлений
+                {t('Телефон для объявлений')}
                 <input name="phone" type="tel" placeholder="+7 700 000 00 00" />
-                <small>Если заполнить, номер будет виден всем.</small>
+                <small>{t('Если заполнить, номер будет виден всем.')}</small>
               </label>
             )}
           </>
         )}
         <label>
-          Электронная почта
+          {t('Электронная почта')}
           <input required type="email" name="email" autoComplete="email" />
         </label>
         <label>
-          Пароль
+          {t('Пароль')}
           <input
             required
             name="password"
@@ -99,7 +101,7 @@ export function Auth() {
             minLength={10}
             maxLength={128}
             autoComplete={create ? 'new-password' : 'current-password'}
-            placeholder="От 10 символов"
+            placeholder={t('От 10 символов')}
           />
         </label>
         {error && (
@@ -109,7 +111,7 @@ export function Auth() {
         )}
         <button className="btn" disabled={busy}>
           <LogIn size={17} />
-          {create ? 'Зарегистрироваться' : 'Войти'}
+          {create ? t('Зарегистрироваться') : t('Войти')}
         </button>
         <button
           className="link"
@@ -119,10 +121,10 @@ export function Auth() {
             fail('');
           }}
         >
-          {create ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться'}
+          {create ? t('Уже есть аккаунт? Войти') : t('Нет аккаунта? Зарегистрироваться')}
         </button>
         <Link className="muted" to="/">
-          Вернуться на главную
+          {t('Вернуться на главную')}
         </Link>
       </form>
     </main>

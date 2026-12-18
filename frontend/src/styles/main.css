@@ -995,3 +995,9 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
   color: var(--muted);
   font-size: 14px;
 }
+
+/* Language switcher */
+.lang{position:relative;display:inline-flex;flex-direction:row;flex:none;align-items:center;gap:4px;padding:0 8px;height:38px;border:1px solid var(--line,#e3e6ea);border-radius:999px;color:inherit;cursor:pointer;background:transparent}
+.lang select{margin:0;appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;font-weight:600;font-size:14px;color:inherit;padding:0 2px;cursor:pointer;width:auto;min-width:0;height:auto;box-shadow:none}
+.lang select:focus{outline:none}
+.lang:focus-within{border-color:var(--accent,#2f80ed)}

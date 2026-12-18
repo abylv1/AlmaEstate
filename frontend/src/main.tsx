@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Heart, Menu, UserRound, Plus, X, MapPin } from 'lucide-react';
+import { Heart, Menu, UserRound, Plus, X, MapPin, Globe } from 'lucide-react';
 import '@fontsource-variable/manrope';
 import 'leaflet/dist/leaflet.css';
 import './styles/main.css';
@@ -14,8 +14,8 @@ import './styles/mobile.css';
 document.addEventListener(
   'wheel',
   (e) => {
-    const t = e.target;
-    if (t instanceof HTMLInputElement && t.type === 'number' && t === document.activeElement) t.blur();
+    const el = e.target;
+    if (el instanceof HTMLInputElement && el.type === 'number' && el === document.activeElement) el.blur();
   },
   { passive: true },
 );
@@ -24,6 +24,7 @@ import { Guard, Empty, Loading } from './components/UI';
 import { Catalog, About } from './pages/Catalog';
 import { Auth } from './pages/Auth';
 import { ApiError } from './services/api';
+import { t, lang, langs, setLang, type Lang } from './i18n';
 const PropertyPage = lazy(() => import('./pages/Property'));
 const MapPage = lazy(() => import('./pages/MapPage'));
 const Account = lazy(() => import('./pages/Account'));
@@ -51,6 +52,20 @@ function Brand() {
     </Link>
   );
 }
+function LangSwitch() {
+  return (
+    <div className="lang" title={t('Язык')}>
+      <Globe size={17} />
+      <select aria-label={t('Язык')} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+        {langs.map((l) => (
+          <option key={l.code} value={l.code}>
+            {l.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 function Header() {
   const { user } = useSession(),
     [open, toggle] = useState(false),
@@ -65,44 +80,37 @@ function Header() {
         <Brand />
         <nav className={open ? 'open' : ''} onClick={() => toggle(false)}>
           <NavLink end to="/">
-            Главная
+            {t('Главная')}
           </NavLink>
-          <NavLink to="/catalog">Каталог</NavLink>
-          <NavLink to="/map">Карта</NavLink>
-          <NavLink to="/business">Для бизнеса</NavLink>
-          <NavLink to="/about">О проекте</NavLink>
-          {user?.role === 'admin' && <NavLink to="/admin">Управление</NavLink>}
-          {user?.role === 'seller' && <NavLink to="/seller">Мои объекты</NavLink>}
+          <NavLink to="/catalog">{t('Каталог')}</NavLink>
+          <NavLink to="/map">{t('Карта')}</NavLink>
+          <NavLink to="/business">{t('Для бизнеса')}</NavLink>
+          <NavLink to="/about">{t('О проекте')}</NavLink>
+          {user?.role === 'admin' && <NavLink to="/admin">{t('Управление')}</NavLink>}
+          {user?.role === 'seller' && <NavLink to="/seller">{t('Мои объекты')}</NavLink>}
           {user?.role !== 'admin' && (
             <Link className="mobile-sell" to="/sell">
-              Подать объявление
+              {t('Подать объявление')}
             </Link>
           )}
         </nav>
         <div className="row nav-actions">
-          <Link aria-label="Избранное" className="icon" to="/favorites">
+          <LangSwitch />
+          <Link aria-label={t('Избранное')} className="icon" to="/favorites">
             <Heart size={21} />
           </Link>
           {user?.role !== 'admin' && (
             <Link className="btn add" to="/sell">
               <Plus size={18} />
-              Подать объявление
+
+              {t('Подать объявление')}
             </Link>
           )}
-          <Link
-            className="login"
-            aria-label={user ? 'Мой профиль' : 'Войти'}
-            to={user ? '/account' : '/auth'}
-          >
+          <Link className="login" aria-label={user ? t('Мой профиль') : t('Войти')} to={user ? '/account' : '/auth'}>
             <UserRound size={19} />
-            <span>{user?.name || 'Войти'}</span>
+            <span>{user?.name || t('Войти')}</span>
           </Link>
-          <button
-            aria-label="Меню"
-            aria-expanded={open}
-            className="icon hamb"
-            onClick={() => toggle(!open)}
-          >
+          <button aria-label={t('Меню')} aria-expanded={open} className="icon hamb" onClick={() => toggle(!open)}>
             {open ? <X /> : <Menu />}
           </button>
         </div>
@@ -175,9 +183,9 @@ function App() {
           <Route
             path="*"
             element={
-              <Empty title="Страница не найдена">
+              <Empty title={t('Страница не найдена')}>
                 <Link className="btn" to="/">
-                  На главную
+                  {t('На главную')}
                 </Link>
               </Empty>
             }
@@ -190,10 +198,11 @@ function App() {
             <Brand />
             <div className="row">
               <MapPin size={15} />
-              Алматы, Казахстан
+
+              {t('Алматы, Казахстан')}
             </div>
             <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>
-            <Link to="/about">Источники данных</Link>
+            <Link to="/about">{t('Источники данных')}</Link>
           </div>
         </footer>
       )}

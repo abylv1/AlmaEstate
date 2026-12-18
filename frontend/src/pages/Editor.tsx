@@ -7,16 +7,14 @@ import { Empty, Loading, Problem } from '../components/UI';
 import { MiniMap } from '../components/Geo';
 import type { Detail, Point } from '../types';
 
+import { t } from '../i18n';
 type Photo = { id?: number; file?: File; url: string };
 const choices: Record<string, [string, string[]]> = {
-  building: ['Тип дома', ['Монолитный', 'Кирпичный', 'Панельный', 'Каркасный', 'Другой']],
-  renovation: [
-    'Ремонт',
-    ['Хороший', 'Свежий ремонт', 'Требует ремонта', 'Черновая отделка', 'Чистовая отделка'],
-  ],
-  furniture: ['Мебель', ['Полностью меблирована', 'Частично меблирована', 'Без мебели']],
-  bathroom: ['Санузел', ['Совмещённый', 'Раздельный', 'Два и более']],
-  mortgage: ['Ипотека', ['Возможна', 'Не предусмотрена', 'Уточнить у продавца']],
+  building: [t('Тип дома'), ['Монолитный', 'Кирпичный', 'Панельный', 'Каркасный', 'Другой']],
+  renovation: [t('Ремонт'), ['Хороший', 'Свежий ремонт', 'Требует ремонта', 'Черновая отделка', 'Чистовая отделка']],
+  furniture: [t('Мебель'), ['Полностью меблирована', 'Частично меблирована', 'Без мебели']],
+  bathroom: [t('Санузел'), ['Совмещённый', 'Раздельный', 'Два и более']],
+  mortgage: [t('Ипотека'), ['Возможна', 'Не предусмотрена', 'Уточнить у продавца']],
 };
 export default function Editor() {
   const { id } = useParams(),
@@ -25,7 +23,7 @@ export default function Editor() {
   if (error) return <Problem error={error} />;
   if (id && !data) return <Loading />;
   if (id && user?.role !== 'admin' && data?.seller_id !== user?.id)
-    return <Empty title="Нет права редактирования" />;
+    return <Empty title={t('Нет права редактирования')} />;
   return <EditForm p={data} />;
 }
 function EditForm({ p }: { p?: Detail }) {
@@ -57,22 +55,18 @@ function EditForm({ p }: { p?: Detail }) {
         setMicro(info.microdistrict || '');
       }
     } catch {
-      notify('Укажите район и микрорайон вручную');
+      notify(t('Укажите район и микрорайон вручную'));
     }
   }
   function add(list: FileList | null) {
     if (!list) return;
     const files = Array.from(list);
     if (photos.length + files.length > 12) {
-      notify('Максимум 12 фотографий');
+      notify(t('Максимум 12 фотографий'));
       return;
     }
-    if (
-      files.some(
-        (f) => !['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 8 * 1024 * 1024,
-      )
-    ) {
-      notify('Только JPEG, PNG и WebP до 8 МБ');
+    if (files.some((f) => !['image/jpeg', 'image/png', 'image/webp'].includes(f.type) || f.size > 8 * 1024 * 1024)) {
+      notify(t('Только JPEG, PNG и WebP до 8 МБ'));
       return;
     }
     setPhotos([
@@ -93,11 +87,11 @@ function EditForm({ p }: { p?: Detail }) {
     e.preventDefault();
     fail('');
     if (!point) {
-      fail('Отметьте квартиру на карте');
+      fail(t('Отметьте квартиру на карте'));
       return;
     }
     if (required && !photos.length) {
-      fail('Добавьте фотографию квартиры');
+      fail(t('Добавьте фотографию квартиры'));
       return;
     }
     const values = new FormData(e.currentTarget);
@@ -131,7 +125,7 @@ function EditForm({ p }: { p?: Detail }) {
     try {
       await api(p ? '/properties/' + p.id : '/properties', p ? 'PUT' : 'POST', form);
       refresh();
-      notify(admin ? 'Изменения сохранены' : 'Отправлено на проверку');
+      notify(admin ? t('Изменения сохранены') : t('Отправлено на проверку'));
       nav(back);
     } catch (err) {
       fail(errorOf(err));
@@ -142,25 +136,26 @@ function EditForm({ p }: { p?: Detail }) {
   return (
     <main className="wrap editor narrow stack">
       <Link className="link" to={back}>
-        <ArrowLeft size={17} />К объявлениям
+        <ArrowLeft size={17} />
+        {t('К объявлениям')}
       </Link>
-      <h1>{p ? 'Редактирование № ' + p.id : 'Подать объявление'}</h1>
+      <h1>{p ? t('Редактирование № ') + p.id : t('Подать объявление')}</h1>
       <form className="stack" onSubmit={submit}>
         <section className="surface stack">
-          <h2>О квартире</h2>
+          <h2>{t('О квартире')}</h2>
           <label>
-            Заголовок
+            {t('Заголовок')}
             <input
               required
               name="title"
               minLength={4}
               maxLength={160}
               defaultValue={p?.title}
-              placeholder="Например, светлая квартира у парка"
+              placeholder={t('Например, светлая квартира у парка')}
             />
           </label>
           <label>
-            Описание
+            {t('Описание')}
             <textarea
               name="description"
               required={required}
@@ -172,12 +167,12 @@ function EditForm({ p }: { p?: Detail }) {
           <div className="fields">
             {(
               [
-                ['price', 'Цена, ₸', 10000000000000],
-                ['area', 'Площадь, м²', 100000],
-                ['rooms', 'Комнат', 100],
-                ['year', 'Год постройки', new Date().getFullYear() + 10],
-                ['floor', 'Этаж', 300],
-                ['floors', 'Этажность дома', 300],
+                ['price', t('Цена, ₸'), 10000000000000],
+                ['area', t('Площадь, м²'), 100000],
+                ['rooms', t('Комнат'), 100],
+                ['year', t('Год постройки'), new Date().getFullYear() + 10],
+                ['floor', t('Этаж'), 300],
+                ['floors', t('Этажность дома'), 300],
               ] as const
             ).map(([k, title, max], i) => (
               <label key={k}>
@@ -199,9 +194,11 @@ function EditForm({ p }: { p?: Detail }) {
                 <label key={k}>
                   {title}
                   <select required={required} name={k} defaultValue={value}>
-                    <option value="">Выберите</option>
+                    <option value="">{t('Выберите')}</option>
                     {[...new Set([...items, value])].filter(Boolean).map((v) => (
-                      <option key={v}>{v}</option>
+                      <option key={v} value={v}>
+                        {t(v)}
+                      </option>
                     ))}
                   </select>
                 </label>
@@ -210,8 +207,8 @@ function EditForm({ p }: { p?: Detail }) {
           </div>
         </section>
         <section className="surface stack">
-          <h2>Местоположение</h2>
-          <p>Нажмите на карту или перетащите метку. Проверьте район и микрорайон.</p>
+          <h2>{t('Местоположение')}</h2>
+          <p>{t('Нажмите на карту или перетащите метку. Проверьте район и микрорайон.')}</p>
           <MiniMap value={point} pick={pick} />
           {point && (
             <small>
@@ -220,7 +217,7 @@ function EditForm({ p }: { p?: Detail }) {
           )}
           <div className="fields">
             <label>
-              Район
+              {t('Район')}
               <select
                 required={required}
                 name="district"
@@ -231,14 +228,14 @@ function EditForm({ p }: { p?: Detail }) {
                   setMicro('');
                 }}
               >
-                <option value="">Не указан</option>
+                <option value="">{t('Не указан')}</option>
                 {options?.districts.map((d) => (
                   <option key={d}>{d}</option>
                 ))}
               </select>
             </label>
             <label>
-              Микрорайон
+              {t('Микрорайон')}
               <input
                 name="microdistrict"
                 list="micro"
@@ -260,16 +257,18 @@ function EditForm({ p }: { p?: Detail }) {
             </label>
           </div>
           <label>
-            Адрес, если хотите его показать
+            {t('Адрес, если хотите его показать')}
             <input name="address" maxLength={220} defaultValue={p?.address || ''} />
           </label>
         </section>
         <section className="surface stack">
-          <h2>Фотографии</h2>
-          <p>Загрузите до 12 снимков квартиры. Звёздочкой отметьте обложку.</p>
+          <h2>{t('Фотографии')}</h2>
+          <p>{t('Загрузите до 12 снимков квартиры. Звёздочкой отметьте обложку.')}</p>
           <label className="drop">
             <Upload />
-            Выбрать фотографии<small>JPEG, PNG или WebP до 8 МБ каждый, до 24 Мп</small>
+
+            {t('Выбрать фотографии')}
+            <small>{t('JPEG, PNG или WebP до 8 МБ каждый, до 24 Мп')}</small>
             <input
               type="file"
               multiple
@@ -283,11 +282,11 @@ function EditForm({ p }: { p?: Detail }) {
           <div className="uploads">
             {photos.map((ph, i) => (
               <div key={ph.url}>
-                <img src={ph.url} alt={'Фото ' + (i + 1)} />
+                <img src={ph.url} alt={t('Фото ') + (i + 1)} />
                 <button
                   className="icon"
                   type="button"
-                  aria-label={'Удалить фото ' + (i + 1)}
+                  aria-label={t('Удалить фото ') + (i + 1)}
                   onClick={() => remove(i)}
                 >
                   <X size={17} />
@@ -295,7 +294,7 @@ function EditForm({ p }: { p?: Detail }) {
                 <button
                   className="icon"
                   type="button"
-                  aria-label={'Обложка ' + (i + 1)}
+                  aria-label={t('Обложка ') + (i + 1)}
                   onClick={() => cover(i)}
                   aria-pressed={main === i}
                 >
@@ -307,10 +306,10 @@ function EditForm({ p }: { p?: Detail }) {
         </section>
         {error && <Problem error={error} />}
         <div className="row between">
-          {!admin && <small>После изменений объявление проходит проверку.</small>}
+          {!admin && <small>{t('После изменений объявление проходит проверку.')}</small>}
           <button className="btn" disabled={busy}>
             <Send size={17} />
-            {busy ? 'Сохраняем…' : admin ? 'Сохранить' : 'Отправить на проверку'}
+            {busy ? t('Сохраняем…') : admin ? t('Сохранить') : t('Отправить на проверку')}
           </button>
         </div>
       </form>

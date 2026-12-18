@@ -2,58 +2,47 @@ import { useState, useEffect, FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ShieldCheck, ArrowUpRight, Search } from 'lucide-react';
 import { useSession } from '../hooks/session';
-import {
-  api,
-  clean,
-  fmt,
-  href,
-  when,
-  errorOf,
-  roles,
-  statuses,
-  useGet,
-  price,
-  useOptions,
-} from '../services/api';
+import { api, clean, fmt, href, when, errorOf, roles, statuses, useGet, price, useOptions } from '../services/api';
 import { Empty, Loading, Pages, Problem } from '../components/UI';
 import { Metrics, Manage } from '../components/Manage';
 import { Settings } from './Account';
 import type { Page, Item, User, Overview, Report, Log, Filters } from '../types';
 
+import { t, locale } from '../i18n';
 const tabs: Filters = {
-  overview: 'Обзор',
-  users: 'Пользователи',
-  properties: 'Объявления',
-  pending: 'На проверке',
-  reports: 'Жалобы',
-  logs: 'Журнал',
-  settings: 'Настройки',
+  overview: t('Обзор'),
+  users: t('Пользователи'),
+  properties: t('Объявления'),
+  pending: t('На проверке'),
+  reports: t('Жалобы'),
+  logs: t('Журнал'),
+  settings: t('Настройки'),
 };
 const titles: Filters = {
-  registrations: 'Регистрации',
-  listings: 'Новые объявления продавцов',
-  districts: 'Квартиры по районам',
-  prices: 'Средняя цена по районам',
-  rooms: 'Количество комнат',
-  unit: 'Средняя цена за м²',
+  registrations: t('Регистрации'),
+  listings: t('Новые объявления продавцов'),
+  districts: t('Квартиры по районам'),
+  prices: t('Средняя цена по районам'),
+  rooms: t('Количество комнат'),
+  unit: t('Средняя цена за м²'),
 };
 function Chart({ name, rows }: { name: string; rows: [string | number, number][] }) {
   const [selected, pick] = useState(0),
     daily = ['registrations', 'listings'].includes(name);
   const maximum = Math.max(...rows.map((r) => r[1]), 1);
   const show = (n: number) => (['prices', 'unit'].includes(name) ? price(n) : fmt(n));
-  const label = (t: string | number) =>
+  const label = (v: string | number) =>
     daily
-      ? String(t).split('-').reverse().join('.')
+      ? String(v).split('-').reverse().join('.')
       : name === 'rooms'
-        ? t + '-комн.'
-        : String(t).replace(' район', '');
+        ? v + t('-комн.')
+        : t(String(v)).replace(' район', '');
   const i = Math.min(selected, rows.length - 1);
   return (
     <section className="surface chart">
       <h3>{titles[name]}</h3>
       {i < 0 ? (
-        <p>Нет данных</p>
+        <p>{t('Нет данных')}</p>
       ) : (
         <>
           <div className="row between">
@@ -97,30 +86,31 @@ function Analytics() {
     <div className="stack">
       <Metrics
         values={Object.entries({
-          users: 'Пользователи',
-          active: 'Онлайн за 5 мин',
-          sellers: 'Продавцы',
-          properties: 'Все объекты',
-          published: 'В каталоге',
-          pending: 'На проверке',
-          views: 'Просмотры',
-          reports: 'Открытые жалобы',
-          new: 'Новые за ' + days + ' дн.',
+          users: t('Пользователи'),
+          active: t('Онлайн за 5 мин'),
+          sellers: t('Продавцы'),
+          properties: t('Все объекты'),
+          published: t('В каталоге'),
+          pending: t('На проверке'),
+          views: t('Просмотры'),
+          reports: t('Открытые жалобы'),
+          new: t('Новые за ') + days + t(' дн.'),
         }).map(([k, v]) => [v, Number(d[k])])}
       />
       <div className="row between">
-        <h2>Аналитика</h2>
-        <select className="auto" aria-label="Период" value={days} onChange={(e) => set(e.target.value)}>
+        <h2>{t('Аналитика')}</h2>
+        <select className="auto" aria-label={t('Период')} value={days} onChange={(e) => set(e.target.value)}>
           {['7', '30', '90'].map((n) => (
             <option value={n} key={n}>
-              За {n} дней
+              {t('За')} {n} {t('дней')}
             </option>
           ))}
         </select>
       </div>
       <small>
-        Период применяется к регистрациям и новым объявлениям продавцов. Цены и распределения рассчитаны по
-        текущему каталогу, включая записи CSV.
+        {t(
+          'Период применяется к регистрациям и новым объявлениям продавцов. Цены и распределения рассчитаны по текущему каталогу, включая записи CSV.',
+        )}
       </small>
       <div className="charts">
         {Object.entries(d.charts).map(([k, v]) => (
@@ -154,12 +144,7 @@ function Table({ tab }: { tab: string }) {
   const { data, error } = useGet<Page<User | Item | Log | Report>>(url, true, 0);
   function filter(k: string, options: Filters, title: string) {
     return (
-      <select
-        className="auto"
-        aria-label={title}
-        value={f[k] || ''}
-        onChange={(e) => change(k, e.target.value)}
-      >
+      <select className="auto" aria-label={title} value={f[k] || ''} onChange={(e) => change(k, e.target.value)}>
         {k !== 'sort' && <option value="">{title}</option>}
         {Object.entries(options).map(([key, value]) => (
           <option key={key} value={key}>
@@ -173,7 +158,7 @@ function Table({ tab }: { tab: string }) {
     try {
       await api(path, 'PATCH', body);
       refresh();
-      notify('Изменения сохранены');
+      notify(t('Изменения сохранены'));
     } catch (e) {
       notify(errorOf(e));
     }
@@ -188,33 +173,33 @@ function Table({ tab }: { tab: string }) {
         <label className="search-text">
           <Search size={16} />
           <input
-            aria-label="Поиск"
-            placeholder="Поиск"
+            aria-label={t('Поиск')}
+            placeholder={t('Поиск')}
             maxLength={120}
             value={search}
             onChange={(e) => type(e.target.value)}
           />
         </label>
-        {tab === 'properties' && filter('status', statuses, 'Все статусы')}
-        {tab === 'reports' && filter('status', { open: 'Открытые', resolved: 'Решённые' }, 'Все статусы')}
-        {(tab === 'users' || tab === 'logs') && filter('role', roles, 'Все роли')}
+        {tab === 'properties' && filter('status', statuses, t('Все статусы'))}
+        {tab === 'reports' && filter('status', { open: t('Открытые'), resolved: t('Решённые') }, t('Все статусы'))}
+        {(tab === 'users' || tab === 'logs') && filter('role', roles, t('Все роли'))}
         {tab === 'users' &&
           filter(
             'state',
-            { online: 'Сейчас онлайн', enabled: 'Доступ открыт', disabled: 'Заблокированы' },
-            'Все аккаунты',
+            { online: t('Сейчас онлайн'), enabled: t('Доступ открыт'), disabled: t('Заблокированы') },
+            t('Все аккаунты'),
           )}
         {isListings &&
-          filter('source', { seller: 'Продавцы', csv: 'CSV', flagged: 'Отметки импорта' }, 'Все источники')}
+          filter('source', { seller: t('Продавцы'), csv: 'CSV', flagged: t('Отметки импорта') }, t('Все источники'))}
         {filter(
           'sort',
           {
-            new: 'Сначала новые',
-            old: 'Сначала старые',
-            ...(isListings ? { low: 'Сначала дешевле', high: 'Сначала дороже' } : {}),
-            ...(tab === 'users' ? { name: 'По имени' } : {}),
+            new: t('Сначала новые'),
+            old: t('Сначала старые'),
+            ...(isListings ? { low: t('Сначала дешевле'), high: t('Сначала дороже') } : {}),
+            ...(tab === 'users' ? { name: t('По имени') } : {}),
           },
-          'Сортировка',
+          t('Сортировка'),
         )}
       </div>
       {error ? (
@@ -224,7 +209,7 @@ function Table({ tab }: { tab: string }) {
       ) : (
         <>
           {!data.items.length ? (
-            <Empty title="Записей нет" />
+            <Empty title={t('Записей нет')} />
           ) : isListings ? (
             <Manage admin items={data.items as Item[]} />
           ) : (
@@ -233,10 +218,10 @@ function Table({ tab }: { tab: string }) {
                 <thead>
                   <tr>
                     {(tab === 'users'
-                      ? ['Пользователь', 'Роль', 'Регистрация', 'Последний вход или визит', 'Доступ']
+                      ? [t('Пользователь'), t('Роль'), t('Регистрация'), t('Последний вход или визит'), t('Доступ')]
                       : tab === 'reports'
-                        ? ['Автор', 'Дата', 'Объект', 'Причина', 'Статус']
-                        : ['Время', 'Пользователь', 'Роль', 'Событие', 'Объект']
+                        ? [t('Автор'), t('Дата'), t('Объект'), t('Причина'), t('Статус')]
+                        : [t('Время'), t('Пользователь'), t('Роль'), t('Событие'), t('Объект')]
                     ).map((t) => (
                       <th key={t}>{t}</th>
                     ))}
@@ -252,23 +237,19 @@ function Table({ tab }: { tab: string }) {
                           </td>
                           <td>{roles[u.role]}</td>
                           <td>{when(u.created_at)}</td>
-                          <td>{u.last_seen ? new Date(u.last_seen).toLocaleString('ru-RU') : '—'}</td>
+                          <td>{u.last_seen ? new Date(u.last_seen).toLocaleString(locale) : '—'}</td>
                           <td>
                             {u.role === 'admin' ? (
-                              'Администратор'
+                              t('Администратор')
                             ) : (
                               <button
                                 className={u.enabled ? 'link danger' : 'link'}
                                 onClick={() => {
-                                  if (
-                                    confirm(
-                                      (u.enabled ? 'Заблокировать ' : 'Активировать ') + u.email + '?',
-                                    )
-                                  )
+                                  if (confirm((u.enabled ? t('Заблокировать ') : t('Активировать ')) + u.email + '?'))
                                     void update('/admin/users/' + u.id, { enabled: !u.enabled });
                                 }}
                               >
-                                {u.enabled ? 'Заблокировать' : 'Активировать'}
+                                {u.enabled ? t('Заблокировать') : t('Активировать')}
                               </button>
                             )}
                           </td>
@@ -290,7 +271,7 @@ function Table({ tab }: { tab: string }) {
                                   <ArrowUpRight size={14} />
                                 </Link>
                               ) : (
-                                'Удалён'
+                                t('Удалён')
                               )}
                             </td>
                             <td>{r.message}</td>
@@ -299,26 +280,23 @@ function Table({ tab }: { tab: string }) {
                                 className="link"
                                 onClick={() =>
                                   update(
-                                    '/admin/reports/' +
-                                      r.id +
-                                      '?status=' +
-                                      (r.status === 'open' ? 'resolved' : 'open'),
+                                    '/admin/reports/' + r.id + '?status=' + (r.status === 'open' ? 'resolved' : 'open'),
                                   )
                                 }
                               >
-                                {r.status === 'open' ? 'Закрыть жалобу' : 'Открыть снова'}
+                                {r.status === 'open' ? t('Закрыть жалобу') : t('Открыть снова')}
                               </button>
                             </td>
                           </tr>
                         ))
                       : (data.items as Log[]).map((r) => (
                           <tr key={r.id}>
-                            <td>{new Date(r.created_at).toLocaleString('ru-RU')}</td>
+                            <td>{new Date(r.created_at).toLocaleString(locale)}</td>
                             <td>
                               № {r.actor} · {r.name}
                             </td>
                             <td>{roles[r.role]}</td>
-                            <td>{r.action}</td>
+                            <td>{r.action.split(' · ').map(t).join(' · ')}</td>
                             <td>{r.target}</td>
                           </tr>
                         ))}
@@ -344,7 +322,7 @@ function SiteSettings() {
         support_email: form.get('support_email') || null,
       });
       refresh();
-      notify('Настройки сайта обновлены');
+      notify(t('Настройки сайта обновлены'));
     } catch (err) {
       notify(errorOf(err));
     }
@@ -354,17 +332,17 @@ function SiteSettings() {
   return (
     <>
       <form className="surface stack" onSubmit={submit}>
-        <h2>Настройки сайта</h2>
+        <h2>{t('Настройки сайта')}</h2>
         <label>
-          Сообщение над каталогом
+          {t('Сообщение над каталогом')}
           <textarea name="notice" rows={3} maxLength={250} defaultValue={data.notice || ''} />
         </label>
         <label>
-          Почта поддержки на странице «О проекте»
+          {t('Почта поддержки на странице «О проекте»')}
           <input name="support_email" type="email" defaultValue={data.support_email || ''} />
         </label>
-        <small>Оставьте поле пустым, чтобы скрыть его.</small>
-        <button className="btn">Сохранить настройки</button>
+        <small>{t('Оставьте поле пустым, чтобы скрыть его.')}</small>
+        <button className="btn">{t('Сохранить настройки')}</button>
       </form>
       <Settings />
     </>
@@ -378,7 +356,7 @@ export default function Admin() {
     <main className="wrap dashboard stack">
       <div className="row">
         <ShieldCheck className="emerald" size={32} />
-        <h1>Управление AlmaEstate</h1>
+        <h1>{t('Управление AlmaEstate')}</h1>
       </div>
       <div className="tabline">
         {Object.entries(tabs).map(([k, v]) => (
@@ -387,13 +365,7 @@ export default function Admin() {
           </button>
         ))}
       </div>
-      {tab === 'settings' ? (
-        <SiteSettings />
-      ) : tab === 'overview' ? (
-        <Analytics />
-      ) : (
-        <Table key={tab} tab={tab} />
-      )}
+      {tab === 'settings' ? <SiteSettings /> : tab === 'overview' ? <Analytics /> : <Table key={tab} tab={tab} />}
     </main>
   );
 }
