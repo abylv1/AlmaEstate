@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ShieldCheck, ArrowUpRight, Search } from 'lucide-react';
 import { useSession } from '../hooks/session';
 import { api, clean, fmt, href, when, errorOf, roles, statuses, useGet, price, useOptions } from '../services/api';
-import { Empty, Loading, Pages, Problem } from '../components/UI';
+import { Dropdown, Empty, Loading, Pages, Problem } from '../components/UI';
 import { Metrics, Manage } from '../components/Manage';
 import { Settings } from './Account';
 import type { Page, Item, User, Overview, Report, Log, Filters } from '../types';
@@ -99,13 +99,14 @@ function Analytics() {
       />
       <div className="row between">
         <h2>{t('Аналитика')}</h2>
-        <select className="auto" aria-label={t('Период')} value={days} onChange={(e) => set(e.target.value)}>
-          {['7', '30', '90'].map((n) => (
-            <option value={n} key={n}>
-              {t('За')} {n} {t('дней')}
-            </option>
-          ))}
-        </select>
+        <Dropdown
+          className="pill"
+          align="right"
+          label={t('Период')}
+          value={days}
+          onChange={set}
+          choices={['7', '30', '90'].map((n) => ({ value: n, label: t('За') + ' ' + n + ' ' + t('дней') }))}
+        />
       </div>
       <small>
         {t(
@@ -144,14 +145,16 @@ function Table({ tab }: { tab: string }) {
   const { data, error } = useGet<Page<User | Item | Log | Report>>(url, true, 0);
   function filter(k: string, options: Filters, title: string) {
     return (
-      <select className="auto" aria-label={title} value={f[k] || ''} onChange={(e) => change(k, e.target.value)}>
-        {k !== 'sort' && <option value="">{title}</option>}
-        {Object.entries(options).map(([key, value]) => (
-          <option key={key} value={key}>
-            {value}
-          </option>
-        ))}
-      </select>
+      <Dropdown
+        className="pill"
+        label={title}
+        value={f[k] || ''}
+        onChange={(v) => change(k, v)}
+        choices={[
+          ...(k !== 'sort' ? [{ value: '', label: title }] : []),
+          ...Object.entries(options).map(([key, value]) => ({ value: key, label: value })),
+        ]}
+      />
     );
   }
   async function update(path: string, body: unknown = {}) {

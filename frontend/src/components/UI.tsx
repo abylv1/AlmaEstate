@@ -150,22 +150,30 @@ export function Guard({ roles, children }: { roles?: Role[]; children: ReactNode
 export type Choice = { value: string; label: ReactNode; short?: ReactNode };
 /** A styled single-choice dropdown that matches the district search menu. */
 export function Dropdown({
-  value,
+  value: controlled,
+  defaultValue = '',
   choices,
   onChange,
   label,
   className = '',
   icon,
   align = 'left',
+  name,
+  required,
 }: {
-  value: string;
+  value?: string;
+  defaultValue?: string;
   choices: Choice[];
-  onChange: (v: string) => void;
+  onChange?: (v: string) => void;
   label: string;
   className?: string;
   icon?: ReactNode;
   align?: 'left' | 'right';
+  name?: string;
+  required?: boolean;
 }) {
+  const [own, setOwn] = useState(defaultValue);
+  const value = controlled ?? own;
   const [open, setOpen] = useState(false),
     [active, point] = useState(-1),
     box = useRef<HTMLDivElement>(null);
@@ -178,7 +186,9 @@ export function Dropdown({
   }, [open]);
   function choose(v: string) {
     setOpen(false);
-    if (v !== value) onChange(v);
+    if (v === value) return;
+    setOwn(v);
+    onChange?.(v);
   }
   function key(e: React.KeyboardEvent) {
     if (e.key === 'Escape') return setOpen(false);
@@ -201,11 +211,12 @@ export function Dropdown({
     <div className={'dropdown ' + className} ref={box} onKeyDown={key}>
       <button
         type="button"
-        className="dropdown-btn"
+        className={'dropdown-btn' + (value ? '' : ' blank')}
         aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={open}
-        onClick={() => {
+        onClick={(e) => {
+          e.preventDefault();
           setOpen(!open);
           point(choices.indexOf(current));
         }}
@@ -214,6 +225,17 @@ export function Dropdown({
         <span>{current?.short ?? current?.label}</span>
         <ChevronDown size={16} className={open ? 'flip' : ''} />
       </button>
+      {name && (
+        <input
+          className="dropdown-value"
+          name={name}
+          required={required}
+          value={value}
+          onChange={() => {}}
+          tabIndex={-1}
+          aria-hidden
+        />
+      )}
       {open && (
         <ul className={'area-menu dropdown-menu ' + align} role="listbox" aria-label={label}>
           {choices.map((c, i) => (
@@ -223,7 +245,10 @@ export function Dropdown({
               aria-selected={c.value === value}
               className={(c.value === value ? 'on ' : '') + (i === active ? 'active' : '')}
               onMouseEnter={() => point(i)}
-              onClick={() => choose(c.value)}
+              onClick={(e) => {
+                e.preventDefault();
+                choose(c.value);
+              }}
             >
               {c.label}
               {c.value === value && <Check size={16} />}

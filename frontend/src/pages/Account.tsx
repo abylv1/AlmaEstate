@@ -5,7 +5,7 @@ import { api, roles, useGet, href, errorOf, when, statuses } from '../services/a
 import { useSession } from '../hooks/session';
 import { display, labels } from '../components/Filters';
 import { Manage, Metrics } from '../components/Manage';
-import { Empty, Loading, Problem, Pages } from '../components/UI';
+import { Dropdown, Empty, Loading, Problem, Pages } from '../components/UI';
 import type { Filters, Inquiry, Page, Item, Rollup, User } from '../types';
 
 import { t } from '../i18n';
@@ -217,19 +217,17 @@ function Seller() {
       )}
       <div className="row between">
         <h2>{t('Мои объявления')}</h2>
-        <select
-          aria-label={t('Статус')}
-          className="auto"
+        <Dropdown
+          className="pill"
+          align="right"
+          label={t('Статус')}
           value={state}
-          onChange={(e) => set({ status: e.target.value })}
-        >
-          <option value="">{t('Все статусы')}</option>
-          {Object.entries(statuses).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => set({ status: v })}
+          choices={[
+            { value: '', label: t('Все статусы') },
+            ...Object.entries(statuses).map(([k, v]) => ({ value: k, label: v })),
+          ]}
+        />
       </div>
       {error ? (
         <Problem error={error} />

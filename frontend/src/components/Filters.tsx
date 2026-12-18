@@ -59,18 +59,17 @@ export function Fields({ value: f, change }: FieldsProps) {
     return (
       <label>
         {labels[k]}
-        <select
+        <Dropdown
+          className="field"
+          label={labels[k]}
           value={f[k] || ''}
-          onChange={(e) => (k === 'microdistrict' ? pickMicro(e.target.value) : change(k, e.target.value))}
-        >
-          <option value="">{t('Любой')}</option>
-          {list.map((v) => (
-            <option key={v} value={v}>
-              {k === 'rooms' ? roomLabel(v) : t(v)}
-            </option>
-          ))}
-          {unknown && <option value="__unknown">{t('Не указан')}</option>}
-        </select>
+          onChange={(v) => (k === 'microdistrict' ? pickMicro(v) : change(k, v))}
+          choices={[
+            { value: '', label: t('Любой') },
+            ...list.map((v) => ({ value: v, label: k === 'rooms' ? roomLabel(v) : t(v) })),
+            ...(unknown ? [{ value: '__unknown', label: t('Не указан') }] : []),
+          ]}
+        />
       </label>
     );
   }
@@ -98,11 +97,17 @@ export function Fields({ value: f, change }: FieldsProps) {
       {select('renovation', o?.renovations || [])}
       <label>
         {t('Источник')}
-        <select value={f.source || ''} onChange={(e) => change('source', e.target.value)}>
-          <option value="">{t('Все объекты')}</option>
-          <option value="seller">{t('От продавца')}</option>
-          <option value="csv">{t('Из базы CSV')}</option>
-        </select>
+        <Dropdown
+          className="field"
+          label={t('Источник')}
+          value={f.source || ''}
+          onChange={(v) => change('source', v)}
+          choices={[
+            { value: '', label: t('Все объекты') },
+            { value: 'seller', label: t('От продавца') },
+            { value: 'csv', label: t('Из базы CSV') },
+          ]}
+        />
       </label>
     </div>
   );

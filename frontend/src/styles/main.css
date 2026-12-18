@@ -892,9 +892,15 @@ dialog::backdrop {
 }
 
 /* Number fields: no spinner arrows, values change only by typing. */
-input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
 input[type='number']::-webkit-outer-spin-button,
-input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
 
 /* Search field with district and microdistrict suggestions. */
 .area-search {
@@ -1074,4 +1080,70 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .room-select .dropdown-menu svg {
   position: static;
   transform: none;
+}
+/* Form-field dropdown: looks like the text inputs */
+.dropdown.field .dropdown-btn {
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid #dfdbdc;
+  border-radius: 11px;
+  background: #fff;
+  font-weight: 550;
+  line-height: 1.45;
+}
+.dropdown.field .dropdown-btn[aria-expanded='true'] {
+  box-shadow: 0 0 0 3px #c6282812;
+  border-color: #dc4c4c;
+}
+.dropdown.field .dropdown-btn.blank span {
+  color: #8c8585;
+  font-weight: 500;
+}
+.dropdown.field .dropdown-menu,
+.dropdown.pill .dropdown-menu,
+.dropdown.sort .dropdown-menu {
+  top: calc(100% + 6px);
+}
+.dropdown.field .dropdown-menu {
+  max-height: 260px;
+  width: 100%;
+  min-width: 200px;
+}
+.dropdown-menu li {
+  font-size: 14px;
+  font-weight: 550;
+}
+/* Pill dropdown for toolbars (admin, seller dashboard) */
+.dropdown.pill .dropdown-btn {
+  padding: 0 14px;
+  border: 1px solid #dfdbdc;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 14px;
+  min-height: 40px;
+}
+.dropdown.pill .dropdown-btn:hover,
+.dropdown.sort .dropdown-btn:hover {
+  background: var(--wash);
+}
+.dropdown.sort .dropdown-btn {
+  font-size: 14px;
+  font-weight: 620;
+  padding: 0 8px;
+  border-radius: 10px;
+  min-height: 36px;
+}
+.dropdown.sort .dropdown-menu {
+  width: 220px;
+}
+.dropdown-value {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 1px;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
 }

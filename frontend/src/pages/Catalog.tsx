@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-do
 import { ArrowDownUp, Map, LayoutGrid, Heart, MapPin } from 'lucide-react';
 import { useSession } from '../hooks/session';
 import { api, fmt, href, useGet, clean, useOptions } from '../services/api';
-import { Loading, Empty, Problem, Pages } from '../components/UI';
+import { Dropdown, Loading, Empty, Problem, Pages } from '../components/UI';
 import { SearchBar, Chips } from '../components/Filters';
 import { Grid } from '../components/Cards';
 import type { Page, Filters, Item } from '../types';
@@ -48,19 +48,20 @@ export function Catalog({ favorites = false }: { favorites?: boolean }) {
         </div>
         {!favorites && (
           <div className="row tools">
-            <label className="sort">
-              <ArrowDownUp size={16} />
-              <select
-                aria-label={t('Сортировка')}
-                value={f.sort || 'new'}
-                onChange={(e) => apply({ ...f, page: '', sort: e.target.value }, false)}
-              >
-                <option value="new">{t('Сначала новые')}</option>
-                <option value="low">{t('Сначала дешевле')}</option>
-                <option value="high">{t('Сначала дороже')}</option>
-                <option value="area">{t('Сначала просторнее')}</option>
-              </select>
-            </label>
+            <Dropdown
+              className="sort"
+              align="right"
+              icon={<ArrowDownUp size={16} />}
+              label={t('Сортировка')}
+              value={f.sort || 'new'}
+              onChange={(v) => apply({ ...f, page: '', sort: v }, false)}
+              choices={[
+                { value: 'new', label: t('Сначала новые') },
+                { value: 'low', label: t('Сначала дешевле') },
+                { value: 'high', label: t('Сначала дороже') },
+                { value: 'area', label: t('Сначала просторнее') },
+              ]}
+            />
             <div className="switch row">
               <span className="on">
                 <LayoutGrid size={16} />

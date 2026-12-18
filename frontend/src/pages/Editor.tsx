@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Upload, Star, X, Send } from 'lucide-react';
 import { useSession } from '../hooks/session';
 import { api, errorOf, useGet, useOptions } from '../services/api';
-import { Empty, Loading, Problem } from '../components/UI';
+import { Dropdown, Empty, Loading, Problem } from '../components/UI';
 import { MiniMap } from '../components/Geo';
 import type { Detail, Point } from '../types';
 
@@ -193,14 +193,17 @@ function EditForm({ p }: { p?: Detail }) {
               return (
                 <label key={k}>
                   {title}
-                  <select required={required} name={k} defaultValue={value}>
-                    <option value="">{t('Выберите')}</option>
-                    {[...new Set([...items, value])].filter(Boolean).map((v) => (
-                      <option key={v} value={v}>
-                        {t(v)}
-                      </option>
-                    ))}
-                  </select>
+                  <Dropdown
+                    className="field"
+                    label={title}
+                    name={k}
+                    required={required}
+                    defaultValue={value}
+                    choices={[
+                      { value: '', label: t('Выберите') },
+                      ...[...new Set([...items, value])].filter(Boolean).map((v) => ({ value: v, label: t(v) })),
+                    ]}
+                  />
                 </label>
               );
             })}
@@ -218,21 +221,22 @@ function EditForm({ p }: { p?: Detail }) {
           <div className="fields">
             <label>
               {t('Район')}
-              <select
-                required={required}
+              <Dropdown
+                className="field"
+                label={t('Район')}
                 name="district"
+                required={required}
                 value={district}
-                onChange={(e) => {
+                onChange={(v) => {
                   counter.current++;
-                  setDistrict(e.target.value);
+                  setDistrict(v);
                   setMicro('');
                 }}
-              >
-                <option value="">{t('Не указан')}</option>
-                {options?.districts.map((d) => (
-                  <option key={d}>{d}</option>
-                ))}
-              </select>
+                choices={[
+                  { value: '', label: t('Не указан') },
+                  ...(options?.districts || []).map((d) => ({ value: d, label: t(d) })),
+                ]}
+              />
             </label>
             <label>
               {t('Микрорайон')}
