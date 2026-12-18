@@ -559,3 +559,18 @@
     top: calc(100% + 8px);
   }
 }
+
+@media (max-width: 680px) {
+  .map-legend {
+    right: 10px;
+    bottom: 12px;
+    width: 196px;
+    font-size: 12px;
+  }
+  .map-legend p {
+    display: none;
+  }
+  .map-stage:has(.preview) .map-legend {
+    display: none;
+  }
+}

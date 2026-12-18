@@ -741,3 +741,94 @@ td .link {
 .hero.biz-hero { background-image: linear-gradient(100deg, #5c0d0df0 0%, #9e1b1bb8 50%, #c6282830 95%), url('/almaty.webp'); background-size: cover; }
 .biz-bottom .btn { display: inline-flex; margin: 0 auto; }
 @media (max-width: 600px) { .hero.biz-hero { background-image: linear-gradient(100deg, #5c0d0df2 0%, #9e1b1bcc 100%), url('/almaty.webp'); } }
+
+/* Price-per-m² colour bands on the map (see services/bands.ts). */
+.band-5 { --band: #d7263d; --band-text: #fff; }
+.band-4 { --band: #f2994a; --band-text: #2b1a0c; }
+.band-3 { --band: #f2c94c; --band-text: #2b2208; }
+.band-2 { --band: #27ae60; --band-text: #fff; }
+.band-1 { --band: #2f80ed; --band-text: #fff; }
+.band-0 { --band: #9aa0a6; --band-text: #fff; }
+.price-marker[class*='band-'] {
+  background: var(--band);
+  color: var(--band-text);
+  border: 2px solid #fff;
+}
+.bundle[class*='band-'] {
+  background: var(--band);
+  color: var(--band-text);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--band) 30%, transparent),
+    0 3px 8px #34212230;
+}
+.bundle[class*='band-']:hover,
+.price-marker[class*='band-']:hover {
+  filter: brightness(0.85);
+  background: var(--band);
+  color: var(--band-text);
+}
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--band);
+  border: 1.5px solid #fff;
+  box-shadow: 0 0 0 1px #0000001f;
+}
+.map-legend {
+  position: absolute;
+  right: 16px;
+  bottom: 28px;
+  z-index: 600;
+  width: 230px;
+  padding: 10px 14px 12px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 22px #30242822;
+  font-size: 13px;
+  color: var(--ink);
+}
+.map-legend.closed {
+  width: auto;
+  padding-bottom: 10px;
+}
+.legend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 800;
+  color: inherit;
+  cursor: pointer;
+}
+.map-legend ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.map-legend p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.preview .ppm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}

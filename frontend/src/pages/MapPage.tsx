@@ -9,7 +9,38 @@ import { Problem } from '../components/UI';
 import { api, clean, fmt, href, price, short, useGet } from '../services/api';
 import { useSession } from '../hooks/session';
 import type { MarkerRow, Point, Filters } from '../types';
+import { bands, bandOf, perMeter } from '../services/bands';
 
+type Sums = { cost: number; size: number };
+const sums = (r: MarkerRow): Sums => (r[3] > 0 && r[5] > 0 ? { cost: r[3], size: r[5] } : { cost: 0, size: 0 });
+function Legend() {
+  const [open, show] = useState(true);
+  return (
+    <div className={'map-legend' + (open ? '' : ' closed')}>
+      <button type="button" className="legend-head" aria-expanded={open} onClick={() => show(!open)}>
+        Цена за м², ₸
+        <ChevronsUpDown size={14} />
+      </button>
+      {open && (
+        <>
+          <ul>
+            {bands.map((b) => (
+              <li key={b.id}>
+                <i className={'dot band-' + b.id} />
+                {b.label}
+              </li>
+            ))}
+            <li>
+              <i className="dot band-0" />
+              Площадь не указана
+            </li>
+          </ul>
+          <p>Кружок с числом — несколько квартир рядом, цвет показывает их среднюю цену за м².</p>
+        </>
+      )}
+    </div>
+  );
+}
 function fit(map: L.Map, rows: MarkerRow[], all = false) {
   const local = all ? rows : rows.filter((r) => r[1] > 43.05 && r[1] < 43.5 && r[2] > 76.65 && r[2] < 77.2);
   const points = (local.length ? local : rows).map((r) => [r[1], r[2]] as Point);
@@ -23,10 +54,7 @@ export default function MapPage() {
   const [open, toggle] = useState(false);
   const [picked, select] = useState<MarkerRow[]>([]);
   const focus = Number(params.get('focus'));
-  const active = useMemo(
-    () => clean({ ...Object.fromEntries(params), page: '', size: '', focus: '' }),
-    [params],
-  );
+  const active = useMemo(() => clean({ ...Object.fromEntries(params), page: '', size: '', focus: '' }), [params]);
   const [f, set] = useState<Filters>(active);
   const { data, error, isFetching } = useGet<MarkerRow[]>(href('/markers', active));
   const previous = useRef('');
@@ -41,10 +69,20 @@ export default function MapPage() {
   }, [f, active]);
   const index = useMemo(() => {
     if (!data) return;
-    return new Supercluster<{ row: MarkerRow }>({ radius: 133, maxZoom: 19, minPoints: 2 }).load(
+    // Clusters keep the summed price and area of priced flats, so their colour shows the average price per m².
+    return new Supercluster<Sums & { row: MarkerRow }, Sums>({
+      radius: 133,
+      maxZoom: 19,
+      minPoints: 2,
+      map: (p) => ({ cost: p.cost, size: p.size }),
+      reduce: (a, b) => {
+        a.cost += b.cost;
+        a.size += b.size;
+      },
+    }).load(
       data.map((row) => ({
         type: 'Feature',
-        properties: { row },
+        properties: { row, ...sums(row) },
         geometry: { type: 'Point', coordinates: [row[2], row[1]] },
       })),
     );
@@ -75,10 +113,14 @@ export default function MapPage() {
         const multi = 'cluster' in p;
         const label = multi ? fmt(p.point_count) : short(p.row[3]);
         const size = multi ? (p.point_count > 99 ? 46 : 36) : 80;
+        const ppm = multi ? perMeter(p.cost, p.size) : perMeter(p.row[3], p.row[5]);
+        const band = 'band-' + bandOf(ppm);
         const marker = L.marker(pt, {
-          title: multi ? 'Объектов · ' + label : price(p.row[3]),
+          title:
+            (multi ? 'Объектов · ' + label : price(p.row[3])) +
+            (ppm ? (multi ? ' · в среднем ' : ' · ') + fmt(Math.round(ppm)) + ' ₸/м²' : ''),
           icon: L.divIcon({
-            className: multi ? 'bundle' : 'price-marker',
+            className: (multi ? 'bundle ' : 'price-marker ') + band,
             html: label,
             iconSize: [size, multi ? size : 30],
           }),
@@ -139,11 +181,7 @@ export default function MapPage() {
         </label>
         <Fields value={f} change={(k, v) => set(changed(f, k, v))} />
         <div className="map-result">
-          {error ? (
-            <Problem error={error} />
-          ) : (
-            <b>{isFetching ? 'Ищем…' : fmt(data?.length || 0) + ' на карте'}</b>
-          )}
+          {error ? <Problem error={error} /> : <b>{isFetching ? 'Ищем…' : fmt(data?.length || 0) + ' на карте'}</b>}
           <Link className="btn" to={href('/catalog', f)}>
             <List size={17} />К списку квартир
           </Link>
@@ -180,10 +218,9 @@ export default function MapPage() {
             <ChevronsUpDown />
           </button>
         </div>
+        <Legend />
         {!open && (error || data?.length === 0) && (
-          <div className="map-none">
-            {error ? <Problem error={error} /> : 'По заданным условиям квартир нет'}
-          </div>
+          <div className="map-none">{error ? <Problem error={error} /> : 'По заданным условиям квартир нет'}</div>
         )}
         {picked.length > 0 && (
           <div className="preview">
@@ -205,6 +242,12 @@ export default function MapPage() {
                   <p>
                     {r[4]}-комн. · {r[5]} м² · № {r[0]}
                   </p>
+                  {perMeter(r[3], r[5]) > 0 && (
+                    <p className="ppm">
+                      <i className={'dot band-' + bandOf(perMeter(r[3], r[5]))} />
+                      {fmt(Math.round(perMeter(r[3], r[5])))} ₸/м²
+                    </p>
+                  )}
                 </div>
                 <ArrowUpRight />
               </Link>
