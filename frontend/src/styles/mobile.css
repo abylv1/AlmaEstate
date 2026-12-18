@@ -122,8 +122,10 @@
     grid-template-columns: 1fr 1fr auto auto;
     gap: 8px;
   }
-  .searchbar .search-text {
+  .searchbar .area-search {
     grid-column: 1/-1;
+  }
+  .searchbar .search-text {
     border-bottom: 1px solid var(--line);
     padding: 0 11px 3px;
   }

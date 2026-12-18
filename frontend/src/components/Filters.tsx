@@ -1,43 +1,61 @@
-import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, MapPin, Search, SlidersHorizontal, X, RotateCcw } from 'lucide-react';
-import type { Filters } from '../types';
-import { clean, useOptions, short, price } from '../services/api';
-import { Modal, Problem } from './UI';
+import { useEffect, useRef, useState } from "react";
+import {
+  ChevronDown,
+  MapPin,
+  Search,
+  SlidersHorizontal,
+  X,
+  RotateCcw,
+} from "lucide-react";
+import type { Filters } from "../types";
+import { clean, useOptions, short, price } from "../services/api";
+import type { Options } from "../types";
+import { Modal, Problem } from "./UI";
 export const labels: Filters = {
-  q: 'Поиск',
-  district: 'Район',
-  microdistrict: 'Микрорайон',
-  rooms: 'Комнат',
-  price_min: 'Цена от',
-  price_max: 'Цена до',
-  area_min: 'Площадь от',
-  area_max: 'Площадь до',
-  floor: 'Этаж',
-  floors: 'Этажность дома',
-  year: 'Год постройки',
-  building: 'Тип дома',
-  renovation: 'Ремонт',
-  source: 'Источник',
-  sort: 'Порядок',
-  seller_id: 'Продавец',
+  q: "Поиск",
+  district: "Район",
+  microdistrict: "Микрорайон",
+  rooms: "Комнат",
+  price_min: "Цена от",
+  price_max: "Цена до",
+  area_min: "Площадь от",
+  area_max: "Площадь до",
+  floor: "Этаж",
+  floors: "Этажность дома",
+  year: "Год постройки",
+  building: "Тип дома",
+  renovation: "Ремонт",
+  source: "Источник",
+  sort: "Порядок",
+  seller_id: "Продавец",
 };
 export const display = (k: string, v: string) =>
-  v === '__unknown'
-    ? 'Не указан'
-    : k.startsWith('price_')
+  v === "__unknown"
+    ? "Не указан"
+    : k.startsWith("price_")
       ? price(+v)
-      : k.startsWith('area_')
-        ? v + ' м²'
-        : k === 'source'
-          ? v === 'csv'
-            ? 'Из базы CSV'
-            : 'От продавца'
+      : k.startsWith("area_")
+        ? v + " м²"
+        : k === "source"
+          ? v === "csv"
+            ? "Из базы CSV"
+            : "От продавца"
           : v;
 type Props = { filters: Filters; apply: (next: Filters) => void };
 type FieldsProps = { value: Filters; change: (k: string, v: string) => void };
-const numberKeys = ['price_min', 'price_max', 'area_min', 'area_max', 'year', 'floor', 'floors'];
-function roomValues(available: number[] = [], selected = '') {
-  return [...new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, ...available, Number(selected)])]
+const numberKeys = [
+  "price_min",
+  "price_max",
+  "area_min",
+  "area_max",
+  "year",
+  "floor",
+  "floors",
+];
+function roomValues(available: number[] = [], selected = "") {
+  return [
+    ...new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, ...available, Number(selected)]),
+  ]
     .filter((n) => n >= 1 && n <= 100)
     .sort((a, b) => a - b);
 }
@@ -45,14 +63,28 @@ export function Fields({ value: f, change }: FieldsProps) {
   const { data: o, error } = useOptions();
   const sub = [
     ...new Set(
-      o?.microdistricts.filter(([d]) => !f.district || (d || '__unknown') === f.district).map(([, m]) => m),
+      o?.microdistricts
+        .filter(([d]) => !f.district || (d || "__unknown") === f.district)
+        .map(([, m]) => m),
     ),
   ];
+  function pickMicro(m: string) {
+    const d = !f.district && o?.microdistricts.find(([, x]) => x === m)?.[0];
+    if (d) change("district", d);
+    change("microdistrict", m);
+  }
   function select(k: string, list: string[], unknown = false) {
     return (
       <label>
         {labels[k]}
-        <select value={f[k] || ''} onChange={(e) => change(k, e.target.value)}>
+        <select
+          value={f[k] || ""}
+          onChange={(e) =>
+            k === "microdistrict"
+              ? pickMicro(e.target.value)
+              : change(k, e.target.value)
+          }
+        >
           <option value="">Любой</option>
           {list.map((v) => (
             <option key={v}>{v}</option>
@@ -65,28 +97,31 @@ export function Fields({ value: f, change }: FieldsProps) {
   return (
     <div className="fields">
       {error && <Problem error={error} />}
-      {select('district', o?.districts || [], true)}
-      {select('microdistrict', sub, true)}
+      {select("district", o?.districts || [], true)}
+      {select("microdistrict", sub, true)}
       {numberKeys.map((k) => (
         <label key={k}>
           {labels[k]}
-          {k.startsWith('price') ? ', ₸' : k.startsWith('area') ? ', м²' : ''}
+          {k.startsWith("price") ? ", ₸" : k.startsWith("area") ? ", м²" : ""}
           <input
-            value={f[k] || ''}
-            placeholder={k === 'year' ? 'Например, 2020' : 'Любое'}
+            value={f[k] || ""}
+            placeholder={k === "year" ? "Например, 2020" : "Любое"}
             type="number"
-            step={k.startsWith('area') ? 'any' : 1}
-            min={k === 'year' ? 1800 : k === 'floor' || k === 'floors' ? 1 : 0}
+            step={k.startsWith("area") ? "any" : 1}
+            min={k === "year" ? 1800 : k === "floor" || k === "floors" ? 1 : 0}
             onChange={(e) => change(k, e.target.value)}
           />
         </label>
       ))}
-      {select('rooms', roomValues(o?.available_rooms, f.rooms).map(String))}
-      {select('building', o?.buildings || [])}
-      {select('renovation', o?.renovations || [])}
+      {select("rooms", roomValues(o?.available_rooms, f.rooms).map(String))}
+      {select("building", o?.buildings || [])}
+      {select("renovation", o?.renovations || [])}
       <label>
         Источник
-        <select value={f.source || ''} onChange={(e) => change('source', e.target.value)}>
+        <select
+          value={f.source || ""}
+          onChange={(e) => change("source", e.target.value)}
+        >
           <option value="">Все объекты</option>
           <option value="seller">От продавца</option>
           <option value="csv">Из базы CSV</option>
@@ -96,15 +131,22 @@ export function Fields({ value: f, change }: FieldsProps) {
   );
 }
 export function changed(f: Filters, key: string, value: string) {
-  return clean({ ...f, [key]: value, ...(key === 'district' ? { microdistrict: '' } : {}), page: '' });
+  return clean({
+    ...f,
+    [key]: value,
+    ...(key === "district" ? { microdistrict: "" } : {}),
+    page: "",
+  });
 }
 export function Chips({ filters, apply }: Props) {
-  const keys = Object.keys(filters).filter((k) => labels[k] && k !== 'sort' && filters[k]);
+  const keys = Object.keys(filters).filter(
+    (k) => labels[k] && k !== "sort" && filters[k],
+  );
   if (!keys.length) return null;
   return (
     <div className="chips row">
       {keys.map((k) => (
-        <button key={k} onClick={() => apply(changed(filters, k, ''))}>
+        <button key={k} onClick={() => apply(changed(filters, k, ""))}>
           {labels[k]} · {display(k, filters[k])}
           <X size={14} />
         </button>
@@ -129,18 +171,22 @@ export function SearchBar({ filters, apply }: Props) {
     function close(e: MouseEvent) {
       if (!box.current?.contains(e.target as Node)) toggle(false);
     }
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
   }, []);
-  const change = (key: string, value: string) => set((prev) => changed(prev, key, value));
+  const change = (key: string, value: string) =>
+    set((prev) => changed(prev, key, value));
   const submit = () => {
-    apply(clean({ ...f, page: '' }));
+    apply(clean({ ...f, page: "" }));
     show(false);
     toggle(false);
   };
-  const range = [f.price_min && 'от ' + short(+f.price_min), f.price_max && 'до ' + short(+f.price_max)]
+  const range = [
+    f.price_min && "от " + short(+f.price_min),
+    f.price_max && "до " + short(+f.price_max),
+  ]
     .filter(Boolean)
-    .join(' ');
+    .join(" ");
   return (
     <>
       <form
@@ -150,27 +196,28 @@ export function SearchBar({ filters, apply }: Props) {
           submit();
         }}
       >
-        <label className="search-text">
-          <MapPin size={21} />
-          <input
-            list="areas"
-            aria-label="Поиск квартир"
-            placeholder="Район, микрорайон или адрес"
-            maxLength={120}
-            value={f.q || ''}
-            onChange={(e) => change('q', e.target.value)}
-          />
-        </label>
-        <datalist id="areas">
-          {o?.districts.map((d) => (
-            <option key={d} value={d} />
-          ))}
-        </datalist>
+        <AreaSearch
+          value={f}
+          options={o}
+          type={(text) => change("q", text)}
+          pick={(district, microdistrict) => {
+            const next = clean({
+              ...f,
+              district,
+              microdistrict,
+              q: "",
+              page: "",
+            });
+            set(next);
+            apply(next);
+          }}
+          submit={submit}
+        />
         <div className="room-select">
           <select
             aria-label="Количество комнат"
-            value={f.rooms || ''}
-            onChange={(e) => change('rooms', e.target.value)}
+            value={f.rooms || ""}
+            onChange={(e) => change("rooms", e.target.value)}
           >
             <option value="">Комнаты</option>
             {roomValues(o?.available_rooms, f.rooms).map((n) => (
@@ -182,31 +229,44 @@ export function SearchBar({ filters, apply }: Props) {
           <ChevronDown size={16} />
         </div>
         <div className="money" ref={box}>
-          <button type="button" className="price-btn" aria-expanded={money} onClick={() => toggle(!money)}>
-            <span>{range || 'Цена, ₸'}</span>
+          <button
+            type="button"
+            className="price-btn"
+            aria-expanded={money}
+            onClick={() => toggle(!money)}
+          >
+            <span>{range || "Цена, ₸"}</span>
             <ChevronDown size={16} />
           </button>
           {money && (
             <div className="flyout stack">
-              {['price_min', 'price_max'].map((k) => (
+              {["price_min", "price_max"].map((k) => (
                 <label key={k}>
                   {labels[k]}, ₸
                   <input
                     type="number"
                     min="0"
-                    value={f[k] || ''}
-                    placeholder={k === 'price_min' ? 'От' : 'До'}
+                    value={f[k] || ""}
+                    placeholder={k === "price_min" ? "От" : "До"}
                     onChange={(e) => change(k, e.target.value)}
                   />
                 </label>
               ))}
-              <button className="btn" type="button" onClick={() => toggle(false)}>
+              <button
+                className="btn"
+                type="button"
+                onClick={() => toggle(false)}
+              >
                 Готово
               </button>
             </div>
           )}
         </div>
-        <button type="button" className="filter-open btn" onClick={() => show(true)}>
+        <button
+          type="button"
+          className="filter-open btn"
+          onClick={() => show(true)}
+        >
           <SlidersHorizontal size={19} />
           Фильтры
         </button>
@@ -243,5 +303,138 @@ export function SearchBar({ filters, apply }: Props) {
         </Modal>
       )}
     </>
+  );
+}
+
+type Area = { district: string; microdistrict: string };
+type AreaProps = {
+  value: Filters;
+  options?: Options;
+  type: (text: string) => void;
+  pick: (district: string, microdistrict: string) => void;
+  submit: () => void;
+};
+const norm = (v: string) => v.toLocaleLowerCase("ru").replace(/ё/g, "е");
+// Search field with a dropdown of districts and the microdistricts inside each one.
+function AreaSearch({ value: f, options: o, type, pick, submit }: AreaProps) {
+  const [open, show] = useState(false),
+    [active, point] = useState(-1);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    function close(e: MouseEvent) {
+      if (!box.current?.contains(e.target as Node)) show(false);
+    }
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
+  const text = norm((f.q || "").trim());
+  const items: Area[] = [];
+  for (const d of o?.districts || []) {
+    const inside = (o?.microdistricts || [])
+      .filter(([x]) => x === d)
+      .map(([, m]) => m);
+    const all = !text || norm(d).includes(text);
+    const found = all ? inside : inside.filter((m) => norm(m).includes(text));
+    if (!all && !found.length) continue;
+    items.push({ district: d, microdistrict: "" });
+    for (const m of found) items.push({ district: d, microdistrict: m });
+  }
+  const chosen =
+    f.district && f.district !== "__unknown"
+      ? [f.district, f.microdistrict].filter(Boolean).join(", ")
+      : "";
+  function choose(a: Area) {
+    pick(a.district, a.microdistrict);
+    show(false);
+    point(-1);
+  }
+  return (
+    <div className="area-search" ref={box}>
+      <label className="search-text">
+        <MapPin size={21} />
+        <input
+          aria-label="Поиск квартир"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls="area-list"
+          autoComplete="off"
+          className={chosen && !f.q ? "picked" : ""}
+          placeholder={(!f.q && chosen) || "Район, микрорайон или адрес"}
+          maxLength={120}
+          value={f.q || ""}
+          onFocus={() => show(true)}
+          onChange={(e) => {
+            type(e.target.value);
+            show(true);
+            point(-1);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              show(true);
+              const step = e.key === "ArrowDown" ? 1 : -1;
+              point((i) => Math.max(-1, Math.min(items.length - 1, i + step)));
+            } else if (
+              e.key === "Enter" &&
+              open &&
+              active >= 0 &&
+              items[active]
+            ) {
+              e.preventDefault();
+              choose(items[active]);
+            } else if (e.key === "Escape") show(false);
+          }}
+        />
+        {chosen && (
+          <button
+            type="button"
+            className="area-clear"
+            aria-label="Убрать район"
+            onClick={() => pick("", "")}
+          >
+            <X size={16} />
+          </button>
+        )}
+      </label>
+      {open && items.length > 0 && (
+        <ul className="area-menu" id="area-list" role="listbox">
+          {items.map((a, i) => {
+            const on =
+              f.district === a.district &&
+              (f.microdistrict || "") === a.microdistrict;
+            return (
+              <li
+                key={a.district + "|" + a.microdistrict}
+                role="option"
+                aria-selected={on}
+                className={
+                  (a.microdistrict ? "micro" : "district") +
+                  (i === active ? " active" : "") +
+                  (on ? " on" : "")
+                }
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => point(i)}
+                onClick={() => choose(a)}
+              >
+                {a.microdistrict || (
+                  <>
+                    <b>{a.district}</b>
+                    <small>весь район</small>
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {open && text && !items.length && (
+        <div className="area-menu empty">
+          Нет такого района. Нажмите «Найти», чтобы искать по адресу.
+          <button type="button" className="link" onClick={submit}>
+            Найти «{f.q}»
+          </button>
+        </div>
+      )}
+    </div>
   );
 }

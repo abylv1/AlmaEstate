@@ -895,3 +895,88 @@ dialog::backdrop {
 input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 input[type='number']::-webkit-outer-spin-button,
 input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Search field with district and microdistrict suggestions. */
+.area-search {
+  position: relative;
+  min-width: 0;
+}
+.area-search .search-text {
+  width: 100%;
+}
+.area-search input {
+  flex: 1;
+  min-width: 0;
+}
+.searchbar .search-text input.picked::placeholder {
+  color: var(--ink);
+  font-weight: 700;
+}
+.area-clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--wash);
+  color: var(--muted);
+  cursor: pointer;
+}
+.area-clear:hover {
+  color: var(--ink);
+}
+.area-menu {
+  position: absolute;
+  top: calc(100% + 16px);
+  left: 0;
+  width: min(380px, 92vw);
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 12px 42px #36282936;
+  z-index: 5;
+}
+.area-menu li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--ink);
+}
+.area-menu li.district {
+  margin-top: 4px;
+}
+.area-menu li.district small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.area-menu li.micro {
+  padding-left: 28px;
+  font-size: 14px;
+}
+.area-menu li.active {
+  background: var(--wash);
+}
+.area-menu li.on {
+  background: var(--tint);
+  color: var(--dark);
+}
+.area-menu.empty {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
