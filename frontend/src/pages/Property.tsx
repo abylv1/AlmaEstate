@@ -1,5 +1,5 @@
 import { useState, useEffect, FormEvent, useRef } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   MapPin,
   Share2,
@@ -100,7 +100,8 @@ function Gallery({ p }: { p: Detail }) {
 export default function PropertyPage() {
   const { id } = useParams(),
     { user, requireUser, notify } = useSession(),
-    loc = useLocation();
+    loc = useLocation(),
+    nav = useNavigate();
   const { data: p, error } = useGet<Detail>('/properties/' + id, true, 0);
   const [mode, open] = useState<'reports' | 'inquiries' | 'profile' | 'share' | null>(null);
   const [busy, wait] = useState(false),
@@ -118,6 +119,19 @@ export default function PropertyPage() {
       open(null);
     } catch (err) {
       setSendError(errorOf(err));
+    } finally {
+      wait(false);
+    }
+  }
+  async function startChat() {
+    if (!requireUser()) return;
+    if (user?.role === 'admin') return notify(t('Администратор не участвует в переписке'));
+    wait(true);
+    try {
+      const chat = await api<{ id: number }>('/chats', 'POST', { property_id: p?.id });
+      nav('/chats/' + chat.id);
+    } catch (err) {
+      notify(errorOf(err));
     } finally {
       wait(false);
     }
@@ -287,7 +301,7 @@ export default function PropertyPage() {
                 </a>
               )}
               {p.seller.id !== user?.id && p.status === 'published' && (
-                <button className="btn" onClick={() => requireUser() && open('inquiries')}>
+                <button className="btn" onClick={startChat} disabled={busy}>
                   <MessageCircle size={17} />
 
                   {t('Написать продавцу')}

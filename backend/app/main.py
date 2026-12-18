@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from app.api import admin, auth, catalog, listings
+from app.api import admin, auth, catalog, chats, listings
 from app.core.config import config
 from app.database.session import DB
 from app.schemas import Listing
@@ -60,7 +60,7 @@ async def invalid(request, exc):
     return JSONResponse({"detail": "Проверьте данные " + field + " · " + message[:180]}, 422)
 
 
-for section in (auth, catalog, listings, admin):
+for section in (auth, catalog, listings, chats, admin):
     app.include_router(section.router, prefix="/api")
 
 

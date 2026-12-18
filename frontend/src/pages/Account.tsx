@@ -81,74 +81,12 @@ export function Settings() {
   );
 }
 function Messages() {
-  const { data, error } = useGet<Inquiry[]>('/inquiries', true, 0),
-    { refresh, notify } = useSession();
-  async function update(id: number, status: string, reply?: string) {
-    try {
-      await api('/inquiries/' + id, 'PATCH', { status, reply });
-      refresh();
-      notify(t('Обращение обновлено'));
-    } catch (e) {
-      notify(errorOf(e));
-    }
-  }
-  if (error) return <Problem error={error} />;
-  if (!data) return <Loading />;
-  if (!data.length) return <Empty title={t('Сообщений пока нет')} />;
   return (
-    <div className="stack">
-      {data.map((i) => (
-        <section className="stack surface" key={i.id}>
-          <div className="row between">
-            <small>
-              {i.incoming ? t('От · ') + i.author : t('Ваше сообщение')} · {when(i.created_at)}
-            </small>
-            <span className="badge">
-              {{ new: t('Новое'), answered: t('Есть ответ'), closed: t('Закрыто') }[i.status]}
-            </span>
-          </div>
-          <Link className="row-title" to={'/property/' + i.property_id}>
-            {t(i.title)}
-          </Link>
-          <p className="multiline">{i.message}</p>
-          {i.reply && (
-            <div className="reply multiline">
-              <b>{t('Ответ продавца')}</b>
-              <p>{i.reply}</p>
-            </div>
-          )}
-          {i.incoming && i.status !== 'closed' && (
-            <form
-              className="stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void update(i.id, 'answered', String(new FormData(e.currentTarget).get('reply')));
-              }}
-            >
-              <textarea
-                name="reply"
-                required
-                maxLength={1600}
-                rows={2}
-                placeholder={t('Ответить покупателю')}
-                defaultValue={i.reply || ''}
-              />
-              <div className="row">
-                <button className="btn">{t('Отправить ответ')}</button>
-                <button className="link" type="button" onClick={() => update(i.id, 'closed')}>
-                  {t('Закрыть обращение')}
-                </button>
-              </div>
-            </form>
-          )}
-          {i.incoming && i.status === 'closed' && (
-            <button className="link" onClick={() => update(i.id, 'new')}>
-              {t('Открыть снова')}
-            </button>
-          )}
-        </section>
-      ))}
-    </div>
+    <Empty title={t('Переписка теперь в чатах')}>
+      <Link className="btn" to="/chats">
+        {t('Открыть чаты')}
+      </Link>
+    </Empty>
   );
 }
 function History() {
@@ -287,13 +225,12 @@ export default function Account({ seller = false }: { seller?: boolean }) {
             {t('Мои объекты')}
           </Link>
         )}
-        {Object.entries({ profile: t('Профиль'), messages: t('Сообщения'), history: t('История поиска') }).map(
-          ([k, v]) => (
-            <button key={k} className={tab === k ? 'on' : ''} onClick={() => set({ tab: k })}>
-              {v}
-            </button>
-          ),
-        )}
+        {user.role !== 'admin' && <Link to="/chats">{t('Чаты')}</Link>}
+        {Object.entries({ profile: t('Профиль'), history: t('История поиска') }).map(([k, v]) => (
+          <button key={k} className={tab === k ? 'on' : ''} onClick={() => set({ tab: k })}>
+            {v}
+          </button>
+        ))}
         <Link to="/favorites">
           <Heart size={15} />
 

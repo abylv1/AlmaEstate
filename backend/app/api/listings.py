@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 
 from app.core.security import Publisher, Seller, Visitor, audit, limit, now
 from app.database.session import DB
-from app.models import District, Favorite, Inquiry, Photo, View
+from app.models import Chat, District, Favorite, Inquiry, Photo, View
 from app.models import Property as P
 from app.schemas import Action, Listing, Reply, Status
 from app.services import media
@@ -181,7 +181,8 @@ def overview(user: Seller, db: DB):
         "pending": statuses.get("pending", 0),
         "views": count(View),
         "likes": count(Favorite),
-        "inquiries": count(Inquiry),
+        "inquiries": db.scalar(select(func.count()).where(Chat.seller_id == user.id))
+        + count(Inquiry),
     }
 
 

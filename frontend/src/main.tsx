@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Heart, Menu, UserRound, Plus, X, MapPin, Globe, Moon, Sun } from 'lucide-react';
+import { Heart, Menu, UserRound, Plus, X, MapPin, Globe, Moon, Sun, MessageCircle } from 'lucide-react';
 import '@fontsource-variable/manrope';
 import 'leaflet/dist/leaflet.css';
 import './styles/main.css';
@@ -23,7 +23,7 @@ import { Session, useSession } from './hooks/session';
 import { Guard, Empty, Loading, Dropdown } from './components/UI';
 import { Catalog, About } from './pages/Catalog';
 import { Auth } from './pages/Auth';
-import { ApiError } from './services/api';
+import { ApiError, useGet } from './services/api';
 import { t, lang, langs, setLang, type Lang } from './i18n';
 const PropertyPage = lazy(() => import('./pages/Property'));
 const MapPage = lazy(() => import('./pages/MapPage'));
@@ -31,6 +31,7 @@ const Account = lazy(() => import('./pages/Account'));
 const Editor = lazy(() => import('./pages/Editor'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Business = lazy(() => import('./pages/Business'));
+const Chats = lazy(() => import('./pages/Chats'));
 
 const client = new QueryClient({
   defaultOptions: {
@@ -69,6 +70,20 @@ function ThemeSwitch() {
     <button type="button" className="icon theme-btn" aria-label={title} title={title} onClick={flip}>
       {dark ? <Sun size={19} /> : <Moon size={19} />}
     </button>
+  );
+}
+function ChatLink() {
+  const { data, refetch } = useGet<{ unread: number }>('/chats/unread', true, 0);
+  useEffect(() => {
+    const timer = setInterval(() => void refetch(), 15000);
+    return () => clearInterval(timer);
+  }, [refetch]);
+  const n = data?.unread || 0;
+  return (
+    <Link aria-label={t('Чаты')} title={t('Чаты')} className="icon chat-link" to="/chats">
+      <MessageCircle size={20} />
+      {n > 0 && <span className="chat-badge">{n > 99 ? '99+' : n}</span>}
+    </Link>
   );
 }
 function LangSwitch() {
@@ -119,6 +134,7 @@ function Header() {
         <div className="row nav-actions">
           <LangSwitch />
           <ThemeSwitch />
+          {user && user.role !== 'admin' && <ChatLink />}
           <Link aria-label={t('Избранное')} className="icon" to="/favorites">
             <Heart size={21} />
           </Link>
@@ -163,6 +179,17 @@ function App() {
               </Guard>
             }
           />
+          {['/chats', '/chats/:id'].map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <Guard roles={['buyer', 'seller']}>
+                  <Chats />
+                </Guard>
+              }
+            />
+          ))}
           <Route
             path="/account"
             element={

@@ -1,12 +1,12 @@
 import { useState, useEffect, FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ShieldCheck, ArrowUpRight, Search } from 'lucide-react';
+import { ShieldCheck, ArrowUpRight, Search, Trash2 } from 'lucide-react';
 import { useSession } from '../hooks/session';
 import { api, clean, fmt, href, when, errorOf, roles, statuses, useGet, price, useOptions } from '../services/api';
 import { Dropdown, Empty, Loading, Pages, Problem } from '../components/UI';
 import { Metrics, Manage } from '../components/Manage';
 import { Settings } from './Account';
-import type { Page, Item, User, Overview, Report, Log, Filters } from '../types';
+import type { Page, Item, User, Overview, Report, Log, Filters, AdminChat } from '../types';
 
 import { t, locale } from '../i18n';
 const tabs: Filters = {
@@ -15,6 +15,7 @@ const tabs: Filters = {
   properties: t('Объявления'),
   pending: t('На проверке'),
   reports: t('Жалобы'),
+  chats: t('Чаты'),
   logs: t('Журнал'),
   settings: t('Настройки'),
 };
@@ -142,7 +143,7 @@ function Table({ tab }: { tab: string }) {
     tab: '',
     ...(tab === 'pending' ? { status: 'pending' } : {}),
   });
-  const { data, error } = useGet<Page<User | Item | Log | Report>>(url, true, 0);
+  const { data, error } = useGet<Page<User | Item | Log | Report | AdminChat>>(url, true, 0);
   function filter(k: string, options: Filters, title: string) {
     return (
       <Dropdown
@@ -166,12 +167,32 @@ function Table({ tab }: { tab: string }) {
       notify(errorOf(e));
     }
   }
+  async function dropChat(c: AdminChat) {
+    if (
+      !confirm(
+        t('Удалить чат № ') + c.id + t(' у обоих участников? Содержимое удаляется без просмотра, восстановить нельзя.'),
+      )
+    )
+      return;
+    try {
+      await api('/admin/chats/' + c.id, 'DELETE', {});
+      refresh();
+      notify(t('Чат удалён'));
+    } catch (e) {
+      notify(errorOf(e));
+    }
+  }
   return (
     <section className="stack">
       <div className="row between">
         <h2>{tabs[tab]}</h2>
         <b>{data ? fmt(data.total) : ''}</b>
       </div>
+      {tab === 'chats' && (
+        <p className="muted">
+          {t('Администратор видит только участников и количество сообщений. Текст переписки недоступен.')}
+        </p>
+      )}
       <div className="row management-tools">
         <label className="search-text">
           <Search size={16} />
@@ -194,16 +215,17 @@ function Table({ tab }: { tab: string }) {
           )}
         {isListings &&
           filter('source', { seller: t('Продавцы'), csv: 'CSV', flagged: t('Отметки импорта') }, t('Все источники'))}
-        {filter(
-          'sort',
-          {
-            new: t('Сначала новые'),
-            old: t('Сначала старые'),
-            ...(isListings ? { low: t('Сначала дешевле'), high: t('Сначала дороже') } : {}),
-            ...(tab === 'users' ? { name: t('По имени') } : {}),
-          },
-          t('Сортировка'),
-        )}
+        {tab !== 'chats' &&
+          filter(
+            'sort',
+            {
+              new: t('Сначала новые'),
+              old: t('Сначала старые'),
+              ...(isListings ? { low: t('Сначала дешевле'), high: t('Сначала дороже') } : {}),
+              ...(tab === 'users' ? { name: t('По имени') } : {}),
+            },
+            t('Сортировка'),
+          )}
       </div>
       {error ? (
         <Problem error={error} />
@@ -224,7 +246,9 @@ function Table({ tab }: { tab: string }) {
                       ? [t('Пользователь'), t('Роль'), t('Регистрация'), t('Последний вход или визит'), t('Доступ')]
                       : tab === 'reports'
                         ? [t('Автор'), t('Дата'), t('Объект'), t('Причина'), t('Статус')]
-                        : [t('Время'), t('Пользователь'), t('Роль'), t('Событие'), t('Объект')]
+                        : tab === 'chats'
+                          ? [t('Объект'), t('Покупатель'), t('Продавец'), t('Сообщений'), t('Последняя активность'), '']
+                          : [t('Время'), t('Пользователь'), t('Роль'), t('Событие'), t('Объект')]
                     ).map((t) => (
                       <th key={t}>{t}</th>
                     ))}
@@ -292,17 +316,51 @@ function Table({ tab }: { tab: string }) {
                             </td>
                           </tr>
                         ))
-                      : (data.items as Log[]).map((r) => (
-                          <tr key={r.id}>
-                            <td>{new Date(r.created_at).toLocaleString(locale)}</td>
-                            <td>
-                              № {r.actor} · {r.name}
-                            </td>
-                            <td>{roles[r.role]}</td>
-                            <td>{r.action.split(' · ').map(t).join(' · ')}</td>
-                            <td>{r.target}</td>
-                          </tr>
-                        ))}
+                      : tab === 'chats'
+                        ? (data.items as AdminChat[]).map((c) => (
+                            <tr key={c.id}>
+                              <td>
+                                {c.property_id ? (
+                                  <Link className="link" to={'/property/' + c.property_id}>
+                                    № {c.property_id}
+                                    <ArrowUpRight size={14} />
+                                  </Link>
+                                ) : (
+                                  t('Удалён')
+                                )}
+                                <small>
+                                  {t(c.title)}
+                                  {c.status ? ' · ' + (statuses[c.status as keyof typeof statuses] || c.status) : ''}
+                                </small>
+                              </td>
+                              <td>
+                                <b>{c.buyer}</b>
+                                <small>{c.buyer_email}</small>
+                              </td>
+                              <td>
+                                <b>{c.seller}</b>
+                                <small>{c.seller_email}</small>
+                              </td>
+                              <td>{c.messages}</td>
+                              <td>{new Date(c.updated_at).toLocaleString(locale)}</td>
+                              <td>
+                                <button className="link danger" onClick={() => dropChat(c)}>
+                                  <Trash2 size={15} /> {t('Удалить чат')}
+                                </button>
+                              </td>
+                            </tr>
+                          ))
+                        : (data.items as Log[]).map((r) => (
+                            <tr key={r.id}>
+                              <td>{new Date(r.created_at).toLocaleString(locale)}</td>
+                              <td>
+                                № {r.actor} · {r.name}
+                              </td>
+                              <td>{roles[r.role]}</td>
+                              <td>{r.action.split(' · ').map(t).join(' · ')}</td>
+                              <td>{r.target}</td>
+                            </tr>
+                          ))}
                 </tbody>
               </table>
             </div>

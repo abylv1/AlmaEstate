@@ -95,3 +95,35 @@ export type Log = {
   target: string;
   created_at: string;
 };
+export type ChatMessage = {
+  id: number;
+  mine: boolean;
+  text: string | null;
+  deleted: boolean;
+  created_at: string;
+};
+export type ChatSummary = {
+  id: number;
+  property_id: number | null;
+  title: string;
+  cover: string | null;
+  role: 'buyer' | 'seller';
+  peer: string | null;
+  last: ChatMessage | null;
+  unread: number;
+  updated_at: string;
+};
+export type ChatThread = { chat: ChatSummary; peer_read_id: number; messages: ChatMessage[] };
+export type AdminChat = {
+  id: number;
+  property_id: number | null;
+  title: string;
+  status: string | null;
+  buyer: string;
+  buyer_email: string;
+  seller: string;
+  seller_email: string;
+  messages: number;
+  created_at: string;
+  updated_at: string;
+};

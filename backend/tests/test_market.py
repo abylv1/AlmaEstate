@@ -241,6 +241,32 @@ def test_lifecycle(client, accounts):
             "/api/inquiries/" + str(msg["id"]), json={"status": "answered", "reply": "Хорошо"}
         ).is_success
         assert buyer.get("/api/inquiries").json()[0]["reply"] == "Хорошо"
+        # Chat: both sides write, delete for everyone, clear history, admin sees no text.
+        assert admin.post("/api/chats", json={"property_id": ident}).status_code == 403
+        assert owner.post("/api/chats", json={"property_id": ident}).status_code == 409
+        chat = buyer.post("/api/chats", json={"property_id": ident}).json()["id"]
+        assert buyer.post("/api/chats", json={"property_id": ident}).json()["id"] == chat
+        url = "/api/chats/" + str(chat)
+        first = buyer.post(url + "/messages", json={"text": "Здравствуйте"}).json()
+        assert owner.get("/api/chats/unread").json()["unread"] == 1
+        assert owner.post(url + "/messages", json={"text": "Добрый день"}).status_code == 201
+        assert other.get(url).status_code == 404
+        assert owner.request("DELETE", url + "/messages/" + str(first["id"]), json={}).status_code == 404
+        assert buyer.request("DELETE", url + "/messages/" + str(first["id"]), json={}).is_success
+        seen = owner.get(url).json()["messages"]
+        assert seen[0] == {**seen[0], "deleted": True, "text": None} and seen[1]["text"] == "Добрый день"
+        assert owner.get("/api/chats/unread").json()["unread"] == 0
+        listed = admin.get("/api/admin/chats").json()["items"][0]
+        assert listed["messages"] == 2 and "text" not in str(listed).lower().replace("title", "")
+        assert buyer.post(url + "/clear", json={}).json()["removed"] is False
+        assert buyer.get(url).json()["messages"] == []
+        assert len(owner.get(url).json()["messages"]) == 2
+        assert owner.post(url + "/clear", json={}).json()["removed"] is True
+        assert buyer.get(url).status_code == 404
+        chat = buyer.post("/api/chats", json={"property_id": ident}).json()["id"]
+        buyer.post("/api/chats/" + str(chat) + "/messages", json={"text": "Квартира продана?"})
+        assert admin.request("DELETE", "/api/admin/chats/" + str(chat), json={}).is_success
+        assert buyer.get("/api/chats").json() == []
         assert (
             buyer.post(path + "/reports", json={"message": "Уточните описание"}).status_code == 201
         )

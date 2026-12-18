@@ -175,6 +175,36 @@ class Inquiry(Base):
     created_at: Mapped[datetime] = stamp()
 
 
+class Chat(Base):
+    """One conversation per buyer and listing. Each side can clear its own history."""
+
+    __tablename__ = "chats"
+    id: Mapped[int] = col(primary_key=True)
+    property_id: Mapped[int | None] = col(
+        ForeignKey("properties.id", ondelete="SET NULL"), index=True
+    )
+    title: Mapped[str] = col(String(200))
+    buyer_id: Mapped[int] = col(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    seller_id: Mapped[int] = col(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = stamp()
+    updated_at: Mapped[datetime] = stamp()
+    buyer_cleared_at: Mapped[datetime | None] = col(DateTime(timezone=True))
+    seller_cleared_at: Mapped[datetime | None] = col(DateTime(timezone=True))
+    buyer_read_id: Mapped[int] = col(server_default="0")
+    seller_read_id: Mapped[int] = col(server_default="0")
+    __table_args__ = (UniqueConstraint("property_id", "buyer_id"),)
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+    id: Mapped[int] = col(primary_key=True)
+    chat_id: Mapped[int] = col(ForeignKey("chats.id", ondelete="CASCADE"), index=True)
+    sender_id: Mapped[int] = col(ForeignKey("users.id", ondelete="CASCADE"))
+    text: Mapped[str | None] = col(Text)
+    created_at: Mapped[datetime] = stamp()
+    deleted_at: Mapped[datetime | None] = col(DateTime(timezone=True))
+
+
 class Report(Base):
     __tablename__ = "reports"
     id: Mapped[int] = col(primary_key=True)
