@@ -8,6 +8,7 @@ import { Manage, Metrics } from '../components/Manage';
 import { Dropdown, Empty, Loading, Problem, Pages } from '../components/UI';
 import type { Filters, Inquiry, Page, Item, Rollup, User } from '../types';
 
+import { confirmAsk } from '../components/Ask';
 import { t } from '../i18n';
 export function Settings() {
   const { user, refresh, notify } = useSession();
@@ -93,7 +94,7 @@ function History() {
   const { data, error } = useGet<{ id: number; filters: Filters; created_at: string }[]>('/history', true, 0),
     { refresh, notify } = useSession();
   async function clear() {
-    if (!confirm(t('Очистить историю поиска?'))) return;
+    if (!(await confirmAsk({ title: t('Очистить историю поиска?'), ok: t('Очистить'), danger: true }))) return;
     try {
       await api('/history', 'DELETE', {});
       refresh();

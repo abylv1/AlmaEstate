@@ -8,6 +8,7 @@ import { Metrics, Manage } from '../components/Manage';
 import { Settings } from './Account';
 import type { Page, Item, User, Overview, Report, Log, Filters, AdminChat } from '../types';
 
+import { confirmAsk } from '../components/Ask';
 import { t, locale } from '../i18n';
 const tabs: Filters = {
   overview: t('Обзор'),
@@ -169,9 +170,15 @@ function Table({ tab }: { tab: string }) {
   }
   async function dropChat(c: AdminChat) {
     if (
-      !confirm(
-        t('Удалить чат № ') + c.id + t(' у обоих участников? Содержимое удаляется без просмотра, восстановить нельзя.'),
-      )
+      !(await confirmAsk({
+        title: t('Удалить чат?'),
+        text:
+          t('Удалить чат № ') +
+          c.id +
+          t(' у обоих участников? Содержимое удаляется без просмотра, восстановить нельзя.'),
+        ok: t('Удалить'),
+        danger: true,
+      }))
     )
       return;
     try {
@@ -271,8 +278,17 @@ function Table({ tab }: { tab: string }) {
                             ) : (
                               <button
                                 className={u.enabled ? 'link danger' : 'link'}
-                                onClick={() => {
-                                  if (confirm((u.enabled ? t('Заблокировать ') : t('Активировать ')) + u.email + '?'))
+                                onClick={async () => {
+                                  if (
+                                    await confirmAsk({
+                                      title: (u.enabled ? t('Заблокировать ') : t('Активировать ')) + u.email + '?',
+                                      text: u.enabled
+                                        ? t('Пользователь не сможет войти, его объявления скроются из каталога.')
+                                        : t('Пользователь снова сможет входить на сайт.'),
+                                      ok: u.enabled ? t('Заблокировать') : t('Активировать'),
+                                      danger: u.enabled,
+                                    })
+                                  )
                                     void update('/admin/users/' + u.id, { enabled: !u.enabled });
                                 }}
                               >

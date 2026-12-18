@@ -14,6 +14,7 @@ import {
 import { api, errorOf, useGet } from '../services/api';
 import { useSession } from '../hooks/session';
 import { Empty, Loading, Problem } from '../components/UI';
+import { confirmAsk } from '../components/Ask';
 import { t, locale } from '../i18n';
 import type { ChatMessage, ChatSummary, ChatThread } from '../types';
 
@@ -134,7 +135,15 @@ function Thread({ id }: { id: number }) {
     }
   }
   async function remove(m: ChatMessage) {
-    if (!confirm(t('Удалить сообщение у всех?'))) return;
+    if (
+      !(await confirmAsk({
+        title: t('Удалить сообщение у всех?'),
+        text: t('Собеседник увидит «Сообщение удалено».'),
+        ok: t('Удалить'),
+        danger: true,
+      }))
+    )
+      return;
     try {
       await api('/chats/' + id + '/messages/' + m.id, 'DELETE', {});
       await refetch();
@@ -144,7 +153,15 @@ function Thread({ id }: { id: number }) {
   }
   async function clear() {
     toggle(false);
-    if (!confirm(t('Очистить историю чата? Сообщения исчезнут только у вас.'))) return;
+    if (
+      !(await confirmAsk({
+        title: t('Очистить чат?'),
+        text: t('Сообщения исчезнут только у вас. Когда чат очистят оба, переписка удалится навсегда.'),
+        ok: t('Очистить'),
+        danger: true,
+      }))
+    )
+      return;
     try {
       const res = await api<{ removed: boolean }>('/chats/' + id + '/clear', 'POST', {});
       notify(t('Чат очищен'));

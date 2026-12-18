@@ -21,6 +21,7 @@ document.addEventListener(
 );
 import { Session, useSession } from './hooks/session';
 import { Guard, Empty, Loading, Dropdown } from './components/UI';
+import { AskHost } from './components/Ask';
 import { Catalog, About } from './pages/Catalog';
 import { Auth } from './pages/Auth';
 import { ApiError, useGet } from './services/api';
@@ -162,6 +163,7 @@ function App() {
   return (
     <Session>
       <Header />
+      <AskHost />
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Catalog />} />

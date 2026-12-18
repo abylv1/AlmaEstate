@@ -1172,3 +1172,78 @@ a.chat-title:hover {
   align-items: center;
   gap: 5px;
 }
+
+/* Styled confirm / prompt dialogs */
+dialog.ask {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 70px #1a0e0f40;
+}
+dialog.ask::backdrop {
+  background: #170d0e66;
+  backdrop-filter: blur(3px);
+}
+dialog.ask[open] {
+  animation: ask-in 0.16s ease-out;
+}
+@keyframes ask-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+.ask-box {
+  display: grid;
+  gap: 10px;
+  padding: 24px;
+}
+.ask-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--wash);
+  color: var(--ink-2);
+  margin-bottom: 4px;
+}
+.ask-icon.danger {
+  background: var(--tint);
+  color: var(--green);
+}
+.ask-box h3 {
+  font-size: 19px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.ask-box p {
+  color: var(--muted);
+  font-size: 14.5px;
+}
+.ask-box textarea {
+  margin-top: 4px;
+  resize: vertical;
+}
+.ask-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+.ask-actions .btn {
+  min-width: 110px;
+  justify-content: center;
+}
+.btn.danger-btn {
+  background: var(--green);
+}
+@media (max-width: 480px) {
+  .ask-actions .btn {
+    flex: 1;
+    min-width: 0;
+  }
+}

@@ -6,6 +6,7 @@ import { useSession } from '../hooks/session';
 import { place } from './Cards';
 import { Empty } from './UI';
 
+import { confirmAsk, promptAsk } from './Ask';
 import { t } from '../i18n';
 export function Metrics({ values }: { values: [string, number][] }) {
   return (
@@ -27,11 +28,22 @@ export function Manage({ items, admin = false }: { items: Item[]; admin?: boolea
     let note = null;
     if (
       status === 'delete' &&
-      !confirm(t('Удалить объект № ') + p.id + t(', фотографии и обращения? Это действие нельзя отменить.'))
+      !(await confirmAsk({
+        title: t('Удалить объявление?'),
+        text: t('Удалить объект № ') + p.id + t(', фотографии и обращения? Это действие нельзя отменить.'),
+        ok: t('Удалить'),
+        danger: true,
+      }))
     )
       return;
     if (status === 'rejected') {
-      note = prompt(t('Почему объявление отклонено?'));
+      note = await promptAsk({
+        title: t('Почему объявление отклонено?'),
+        text: t('Продавец увидит эту причину и сможет исправить объявление.'),
+        ok: t('Отклонить'),
+        danger: true,
+        input: { placeholder: t('Например, нет фото квартиры') },
+      });
       if (!note?.trim()) return;
     }
     try {
