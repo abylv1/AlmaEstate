@@ -8,8 +8,10 @@ import {
   CheckCheck,
   EllipsisVertical,
   MessagesSquare,
+  Pencil,
   SendHorizontal,
   Trash2,
+  X,
 } from 'lucide-react';
 import { api, errorOf, useGet } from '../services/api';
 import { useSession } from '../hooks/session';
@@ -117,6 +119,22 @@ function Thread({ id }: { id: number }) {
   const [text, setText] = useState(''),
     [busy, wait] = useState(false),
     [menu, toggle] = useState(false);
+  const [editing, setEditing] = useState<ChatMessage | null>(null),
+    box = useRef<HTMLTextAreaElement>(null);
+  // Server clock minus local clock, so time limits do not depend on the visitor's PC clock.
+  const skew = data ? new Date(data.now).getTime() - Date.now() : 0;
+  const age = (m: ChatMessage) => Date.now() + skew - new Date(m.created_at).getTime();
+  const canEdit = (m: ChatMessage) => m.mine && !m.deleted && age(m) < 15 * 60 * 1000;
+  const canDelete = (m: ChatMessage) => m.mine && !m.deleted && age(m) < 48 * 3600 * 1000;
+  function startEdit(m: ChatMessage) {
+    setEditing(m);
+    setText(m.text || '');
+    setTimeout(() => box.current?.focus(), 0);
+  }
+  function cancelEdit() {
+    setEditing(null);
+    setText('');
+  }
   const end = useRef<HTMLDivElement>(null),
     count = data?.messages.length || 0;
   // Poll for new messages while the chat is open.
@@ -137,9 +155,13 @@ function Thread({ id }: { id: number }) {
     if (!body || busy) return;
     wait(true);
     try {
-      await api('/chats/' + id + '/messages', 'POST', { text: body });
+      if (editing) {
+        if (body !== editing.text) await api('/chats/' + id + '/messages/' + editing.id, 'PATCH', { text: body });
+        setEditing(null);
+      } else await api('/chats/' + id + '/messages', 'POST', { text: body });
       setText('');
       await refetch();
+      void client.invalidateQueries({ queryKey: ['/chats'] });
     } catch (err) {
       notify(errorOf(err));
     } finally {
@@ -159,6 +181,7 @@ function Thread({ id }: { id: number }) {
     try {
       await api('/chats/' + id + '/messages/' + m.id, 'DELETE', {});
       await refetch();
+      void client.invalidateQueries({ queryKey: ['/chats'] });
     } catch (err) {
       notify(errorOf(err));
     }
@@ -240,15 +263,30 @@ function Thread({ id }: { id: number }) {
                   <span className="multiline">{m.text}</span>
                 )}
                 <span className="bubble-time">
+                  {m.edited && <em>{t('изменено')}</em>}
                   {time(m.created_at)}
                   {m.mine &&
                     !m.deleted &&
                     (m.id <= data.peer_read_id ? <CheckCheck size={14} className="read" /> : <Check size={14} />)}
                 </span>
-                {m.mine && !m.deleted && (
-                  <button className="bubble-del" aria-label={t('Удалить сообщение')} onClick={() => remove(m)}>
-                    <Trash2 size={14} />
-                  </button>
+                {(canEdit(m) || canDelete(m)) && (
+                  <span className="bubble-tools">
+                    {canEdit(m) && (
+                      <button aria-label={t('Изменить сообщение')} title={t('Изменить')} onClick={() => startEdit(m)}>
+                        <Pencil size={14} />
+                      </button>
+                    )}
+                    {canDelete(m) && (
+                      <button
+                        className="del"
+                        aria-label={t('Удалить сообщение')}
+                        title={t('Удалить у всех')}
+                        onClick={() => remove(m)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </span>
                 )}
               </div>
             </div>
@@ -256,8 +294,21 @@ function Thread({ id }: { id: number }) {
         })}
         <div ref={end} />
       </div>
+      {editing && (
+        <div className="chat-editing">
+          <Pencil size={16} />
+          <span>
+            <b>{t('Редактирование')}</b>
+            <small>{editing.text}</small>
+          </span>
+          <button className="icon" type="button" aria-label={t('Отмена')} onClick={cancelEdit}>
+            <X size={17} />
+          </button>
+        </div>
+      )}
       <form className="chat-input" onSubmit={send}>
         <textarea
+          ref={box}
           rows={1}
           maxLength={2000}
           value={text}
@@ -265,14 +316,19 @@ function Thread({ id }: { id: number }) {
           aria-label={t('Сообщение')}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
+            if (e.key === 'Escape' && editing) cancelEdit();
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
               void send();
             }
           }}
         />
-        <button className="btn send" disabled={busy || !text.trim()} aria-label={t('Отправить')}>
-          <SendHorizontal size={19} />
+        <button
+          className="btn send"
+          disabled={busy || !text.trim()}
+          aria-label={editing ? t('Сохранить') : t('Отправить')}
+        >
+          {editing ? <Check size={19} /> : <SendHorizontal size={19} />}
         </button>
       </form>
     </>

@@ -28,6 +28,8 @@ class Presence(BaseModel):
 
 
 ONLINE_WINDOW = timedelta(seconds=50)
+EDIT_WINDOW = timedelta(minutes=15)
+DELETE_WINDOW = timedelta(hours=48)
 
 
 def online(u: User | None) -> bool:
@@ -67,6 +69,7 @@ def show(m: Msg, user) -> dict:
         "mine": m.sender_id == user.id,
         "text": None if m.deleted_at else m.text,
         "deleted": m.deleted_at is not None,
+        "edited": m.edited_at is not None and m.deleted_at is None,
         "created_at": m.created_at,
     }
 
@@ -206,11 +209,28 @@ def remove(ident: int, message: int, db: DB, user: Member):
     m = db.scalar(select(Msg).where(Msg.id == message, Msg.chat_id == chat.id))
     if not m or m.sender_id != user.id:
         raise HTTPException(404, "Сообщение не найдено")
+    if not m.deleted_at and m.created_at < now() - DELETE_WINDOW:
+        raise HTTPException(409, "Удалить у всех можно в течение 48 часов после отправки")
     if not m.deleted_at:
         m.deleted_at = now()
         m.text = None
         db.commit()
     return {"ok": True}
+
+
+@router.patch("/chats/{ident}/messages/{message}")
+def edit(ident: int, message: int, body: Text, db: DB, user: Member):
+    chat, _ = own(db, ident, user)
+    m = db.scalar(select(Msg).where(Msg.id == message, Msg.chat_id == chat.id))
+    if not m or m.sender_id != user.id or m.deleted_at:
+        raise HTTPException(404, "Сообщение не найдено")
+    if m.created_at < now() - EDIT_WINDOW:
+        raise HTTPException(409, "Изменить сообщение можно в течение 15 минут после отправки")
+    if m.text != body.text:
+        m.text = body.text
+        m.edited_at = now()
+        db.commit()
+    return show(m, user)
 
 
 @router.post("/chats/{ident}/clear")

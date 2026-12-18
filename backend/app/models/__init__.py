@@ -204,6 +204,7 @@ class ChatMessage(Base):
     sender_id: Mapped[int] = col(ForeignKey("users.id", ondelete="CASCADE"))
     text: Mapped[str | None] = col(Text)
     created_at: Mapped[datetime] = stamp()
+    edited_at: Mapped[datetime | None] = col(DateTime(timezone=True))
     deleted_at: Mapped[datetime | None] = col(DateTime(timezone=True))
 
 

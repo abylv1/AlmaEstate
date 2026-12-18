@@ -1,13 +1,14 @@
 import csv
 import json
+from datetime import timedelta
 from io import BytesIO
 
 from app.core.config import config
 from app.database.session import SessionLocal
-from app.models import ImportRow, Property
+from app.models import ChatMessage, ImportRow, Property
 from app.services.importer import import_csv, number
 from PIL import Image
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 
 def test_import_idempotent_and_lossless(isolated, client):
@@ -249,7 +250,10 @@ def test_lifecycle(client, accounts):
         url = "/api/chats/" + str(chat)
         first = buyer.post(url + "/messages", json={"text": "Здравствуйте"}).json()
         assert owner.get("/api/chats/unread").json()["unread"] == 1
-        assert owner.post(url + "/messages", json={"text": "Добрый день"}).status_code == 201
+        reply = owner.post(url + "/messages", json={"text": "Добрый ден"}).json()
+        fixed = owner.patch(url + "/messages/" + str(reply["id"]), json={"text": "Добрый день"}).json()
+        assert fixed["edited"] and fixed["text"] == "Добрый день"
+        assert buyer.patch(url + "/messages/" + str(reply["id"]), json={"text": "x"}).status_code == 404
         assert other.get(url).status_code == 404
         assert owner.request("DELETE", url + "/messages/" + str(first["id"]), json={}).status_code == 404
         assert buyer.request("DELETE", url + "/messages/" + str(first["id"]), json={}).is_success
@@ -267,6 +271,27 @@ def test_lifecycle(client, accounts):
         buyer.post("/api/chats/" + str(chat) + "/messages", json={"text": "Квартира продана?"})
         assert admin.request("DELETE", "/api/admin/chats/" + str(chat), json={}).is_success
         assert buyer.get("/api/chats").json() == []
+        # Time limits: edit within 15 minutes, delete for everyone within 48 hours.
+        chat = buyer.post("/api/chats", json={"property_id": ident}).json()["id"]
+        url = "/api/chats/" + str(chat)
+        old = buyer.post(url + "/messages", json={"text": "Старое"}).json()["id"]
+        with SessionLocal.begin() as db:
+            db.execute(
+                update(ChatMessage)
+                .where(ChatMessage.id == old)
+                .values(created_at=func.now() - timedelta(minutes=20))
+            )
+        assert buyer.patch(url + "/messages/" + str(old), json={"text": "Новое"}).status_code == 409
+        assert buyer.request("DELETE", url + "/messages/" + str(old), json={}).is_success
+        late = buyer.post(url + "/messages", json={"text": "Совсем старое"}).json()["id"]
+        with SessionLocal.begin() as db:
+            db.execute(
+                update(ChatMessage)
+                .where(ChatMessage.id == late)
+                .values(created_at=func.now() - timedelta(hours=49))
+            )
+        assert buyer.request("DELETE", url + "/messages/" + str(late), json={}).status_code == 409
+        assert admin.request("DELETE", url.replace("/api/", "/api/admin/"), json={}).is_success
         assert (
             buyer.post(path + "/reports", json={"message": "Уточните описание"}).status_code == 201
         )

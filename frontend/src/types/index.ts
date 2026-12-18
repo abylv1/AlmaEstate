@@ -100,6 +100,7 @@ export type ChatMessage = {
   mine: boolean;
   text: string | null;
   deleted: boolean;
+  edited?: boolean;
   created_at: string;
 };
 export type ChatSummary = {
