@@ -37,6 +37,7 @@ if [ ! -f .env ]; then
     -e "s|^SECURE_COOKIE=.*|SECURE_COOKIE=true|" \
     -e "s|^PUBLIC_ORIGIN=.*|PUBLIC_ORIGIN=https://$domain|" \
     -e "s|^DOMAIN=.*|DOMAIN=$domain|" \
+    -e "s|^MEDIA_STORAGE=.*|MEDIA_STORAGE=database|" \
     .env
   # Почту и пароль пишем без sed, чтобы спецсимволы в пароле не мешали.
   grep -v -e '^ADMIN_EMAIL=' -e '^ADMIN_PASSWORD=' .env > .env.tmp
