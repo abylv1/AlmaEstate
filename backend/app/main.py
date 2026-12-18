@@ -77,10 +77,12 @@ if (config.web / "index.html").is_file():
     def spa(path: str):
         if path.startswith("api/"):
             raise HTTPException(404, "Маршрут не найден")
-        static = {"almaty.webp", "brand.svg", "city.json", "labels.json"}
+        static = {"almaty.webp", "brand.svg", "city.json", "labels.json", "theme.js"}
         if path in static:
             return FileResponse(
-                config.web / path, headers={"Cache-Control": "public, max-age=86400"}
+                config.web / path,
+                media_type="text/javascript" if path.endswith(".js") else None,
+                headers={"Cache-Control": "public, max-age=86400"},
             )
         return FileResponse(config.web / "index.html", headers={"Cache-Control": "no-cache"})
 
