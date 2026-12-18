@@ -606,11 +606,11 @@ pre {
 }
 .badge.pending {
   background: var(--warn);
-  color: #77531c;
+  color: var(--warn-text);
 }
 .badge.rejected {
   background: var(--tint);
-  color: #a74134;
+  color: var(--dark-text);
 }
 .badge.inactive {
   background: var(--wash2);

@@ -18,6 +18,9 @@
   --glass2: #ffffffb8;
   --warn: #fff3d6;
   --dark-text: #9e1b1b;
+  --ink-2: #403838;
+  --warn-text: #795727;
+  --danger: #b23541;
   color-scheme: light;
   --shadow: 0 8px 30px #34212510;
   --nav: 84px;
@@ -231,7 +234,7 @@ strong {
   color: var(--muted);
 }
 .danger {
-  color: #b23541;
+  color: var(--danger);
 }
 .emerald {
   color: var(--green);
@@ -591,7 +594,7 @@ footer .brand img {
   justify-content: center;
   font-size: 14px;
   font-weight: 680;
-  color: #645a5b;
+  color: var(--muted);
   padding: 9px 15px;
   line-height: 1.3;
   border-radius: 9px;
@@ -636,7 +639,7 @@ footer .brand img {
 .source,
 .photo-note {
   width: fit-content;
-  color: #44393a;
+  color: var(--ink-2);
   background: var(--glass);
   border: 1px solid var(--line);
   box-shadow: 0 1px 6px #32262d0d;
@@ -693,7 +696,7 @@ footer .brand img {
   font-weight: 680;
   margin: 12px 0 8px;
   gap: 0;
-  color: #403838;
+  color: var(--ink-2);
 }
 .traits span {
   display: flex;
@@ -760,7 +763,7 @@ footer .brand img {
   bottom: 4px;
   right: 7px;
   font-size: 10px;
-  color: #635859;
+  color: var(--muted);
   background: var(--glass2);
   padding: 1px 4px;
   border-radius: 3px;
@@ -841,14 +844,14 @@ footer .brand img {
 .reply {
   border-radius: 12px;
   padding: 14px 18px;
-  color: #923b33;
+  color: var(--dark-text);
   background: var(--tint);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
 .warning {
   background: var(--warn);
-  color: #795727;
+  color: var(--warn-text);
 }
 .reply {
   background: var(--wash);
@@ -1165,6 +1168,9 @@ input[type='number']::-webkit-inner-spin-button {
   --green: #e5484d;
   --dark: #b42222;
   --dark-text: #ff9e9e;
+  --ink-2: #ddd3d3;
+  --warn-text: #f0c878;
+  --danger: #ff7a85;
   --line: #3a3031;
   --wash: #261f20;
   --wash2: #2e2627;
@@ -1198,4 +1204,8 @@ input[type='number']::-webkit-inner-spin-button {
 }
 .theme-btn {
   flex: none;
+}
+
+:root[data-theme='dark'] .map-art canvas {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
 }
