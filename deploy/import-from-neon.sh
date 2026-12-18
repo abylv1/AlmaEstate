@@ -11,7 +11,7 @@ case "$NEON" in postgres://*|postgresql://*) ;; *) echo "Это не строк�
 
 echo "== Скачиваю данные из Neon =="
 umask 077
-docker run --rm -e NEON="$NEON" postgres:17-bookworm \
+docker run --rm -e NEON="$NEON" postgres:18-bookworm \
   sh -c 'pg_dump "$NEON" --no-owner --no-acl' > /root/neon-backup.sql
 [ -s /root/neon-backup.sql ] || { echo "Не удалось скачать данные."; exit 1; }
 echo "Скачано: $(du -h /root/neon-backup.sql | cut -f1)"
