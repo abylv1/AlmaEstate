@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, CameraOff, Database, Heart, MapPin, House, CheckCheck } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import type { Item } from '../types';
+import { useSession } from '../hooks/session';
+import { api, price, fmt, errorOf } from '../services/api';
+import { streets, draw } from '../services/streets';
+
+export function MapArt({ item, large = false }: { item: Item; large?: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || item.lat == null || item.lon == null || item.outside) return;
+    let active = true;
+    streets()
+      .then((index) => {
+        if (active) {
+          draw(node, index, item.lat!, item.lon!, large ? 4100 : 3100);
+          setReady(true);
+        }
+      })
+      .catch(() => setReady(false));
+    return () => {
+      active = false;
+    };
+  }, [item.lat, item.lon, item.outside, large]);
+  return (
+    <div className="map-art" aria-label="Фотографий нет">
+      <canvas width={large ? 1320 : 800} height={large ? 740 : 420} ref={ref} />
+      {ready ? (
+        <>
+          <div className="pin-ring">
+            <div className="house-pin">
+              <House size={18} strokeWidth={2.3} />
+            </div>
+          </div>
+          <span className="credit">© OpenStreetMap</span>
+        </>
+      ) : (
+        <CameraOff size={35} />
+      )}
+      {large && (
+        <span className="photo-note">
+          <CameraOff size={16} />
+          Фото не добавлены
+        </span>
+      )}
+    </div>
+  );
+}
+export function Like({ item, label = false }: { item: Item; label?: boolean }) {
+  const { requireUser, refresh, notify } = useSession();
+  const [saving, set] = useState(false);
+  async function toggle() {
+    if (!requireUser()) return;
+    set(true);
+    try {
+      await api('/favorites/' + item.id, item.favorite ? 'DELETE' : 'PUT', {});
+      refresh();
+      notify(item.favorite ? 'Удалено из избранного' : 'Сохранено в избранном');
+    } catch (e) {
+      notify(errorOf(e));
+    } finally {
+      set(false);
+    }
+  }
+  const title = item.favorite ? 'Убрать из избранного' : 'В избранное';
+  return (
+    <button
+      type="button"
+      className={(label ? 'btn outline ' : 'icon like ') + (item.favorite ? 'liked' : '')}
+      aria-label={title}
+      aria-pressed={item.favorite}
+      disabled={saving}
+      onClick={toggle}
+    >
+      <Heart fill={item.favorite ? 'currentColor' : 'none'} size={19} />
+      {label && title}
+    </button>
+  );
+}
+export function Source({ item }: { item: Item }) {
+  return item.source === 'csv' ? (
+    <span className="source">
+      <Database size={14} />
+      Из базы CSV
+    </span>
+  ) : (
+    <span className="source verified">
+      <CheckCheck size={16} />
+      От продавца
+    </span>
+  );
+}
+export const place = (p: Item) =>
+  [p.district || 'Район не указан', p.microdistrict].filter(Boolean).join(' · ');
+export function Card({ item: p }: { item: Item }) {
+  const loc = useLocation();
+  return (
+    <article className="card">
+      <div className="visual">
+        {p.cover ? <img loading="lazy" src={p.cover} alt={p.title} /> : <MapArt item={p} />}
+        <Source item={p} />
+        <Like item={p} />
+      </div>
+      <div className="card-copy">
+        <div className="between row">
+          <h3>{price(p.price)}</h3>
+          <span className="muted">{fmt(Math.round(p.price / p.area))} ₸/м²</span>
+        </div>
+        <div className="traits">
+          <span>{p.rooms}-комн.</span>
+          <span>{fmt(p.area)} м²</span>
+          <span>
+            {p.floor ?? '–'}/{p.floors ?? '–'} этаж{p.inconsistent ? '*' : ''}
+          </span>
+          <span>{p.year ? p.year + ' г.' : 'Год не указан'}</span>
+        </div>
+        <div className="place">
+          <MapPin size={16} />
+          <span>{place(p)}</span>
+        </div>
+        <Link
+          className="details"
+          aria-label={'Подробнее · ' + p.title}
+          to={'/property/' + p.id}
+          state={{ from: loc.pathname + loc.search }}
+        >
+          Подробнее
+          <ArrowUpRight size={17} />
+        </Link>
+      </div>
+    </article>
+  );
+}
+export const Grid = ({ items }: { items: Item[] }) => (
+  <div className="grid">
+    {items.map((p) => (
+      <Card key={p.id} item={p} />
+    ))}
+  </div>
+);

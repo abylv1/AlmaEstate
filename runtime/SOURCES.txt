@@ -1,0 +1,3 @@
+UTC and Asia/Almaty are unmodified TZif files from tzdata 2026.6 (IANA 2026f).
+https://pypi.org/project/tzdata/2026.6/
+The distribution license and attribution are included alongside this file.

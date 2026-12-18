@@ -1,0 +1,550 @@
+@media (max-width: 1190px) {
+  .wrap {
+    width: 93%;
+  }
+  .nav {
+    gap: 18px;
+  }
+  .nav-actions {
+    gap: 7px;
+  }
+  nav {
+    margin-left: 0;
+    gap: 18px;
+  }
+  .grid {
+    gap: 16px;
+  }
+  .card-copy {
+    padding: 17px;
+  }
+  .traits {
+    font-size: 13px;
+  }
+  .traits span + span:before {
+    margin: 0 7px;
+  }
+  .hero {
+    padding: 46px 3.6% 36px;
+    min-height: 300px;
+  }
+  .room-select,
+  .money {
+    padding: 0 12px;
+  }
+  .room-select svg {
+    right: 10px;
+  }
+  .searchbar .btn {
+    padding-inline: 15px;
+  }
+  .searchbar .primary {
+    min-width: 112px;
+  }
+  .searchbar .search-text input,
+  .price-btn,
+  .room-select select {
+    font-size: 14px;
+  }
+  .card-copy .muted {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1060px) {
+  :root {
+    --nav: 72px;
+  }
+  .hamb,
+  .mobile-sell {
+    display: flex;
+  }
+  .nav {
+    justify-content: space-between;
+  }
+  nav {
+    display: none;
+  }
+  nav.open {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: stretch;
+    position: absolute;
+    top: 100%;
+    right: 3%;
+    width: min(340px, 94%);
+    padding: 22px 26px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    box-shadow: 0 16px 44px #2b1c1d28;
+    background: white;
+    font-size: 16px;
+  }
+  nav a.active:after {
+    display: none;
+  }
+  .searchbar {
+    grid-template-columns: minmax(200px, 1.7fr) minmax(105px, 1fr) minmax(90px, 1fr) auto auto;
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .visual {
+    height: 22vw;
+  }
+  .traits {
+    font-size: 14px;
+  }
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr) 295px;
+    gap: 20px;
+  }
+  .facts {
+    grid-template-columns: 1fr;
+  }
+  .price-box {
+    padding: 20px;
+  }
+  .price-box h2 {
+    font-size: 26px;
+  }
+  .ranks button {
+    grid-template-columns: 110px minmax(0, 1fr) 96px;
+  }
+}
+@media (max-width: 860px) {
+  .hero {
+    min-height: 310px;
+    gap: 26px;
+  }
+  .searchbar {
+    grid-template-columns: 1fr 1fr auto auto;
+    gap: 8px;
+  }
+  .searchbar .search-text {
+    grid-column: 1/-1;
+    border-bottom: 1px solid var(--line);
+    padding: 0 11px 3px;
+  }
+  .room-select {
+    border-left: 0;
+  }
+  .searchbar .btn {
+    min-height: 46px;
+    padding: 12px 17px;
+  }
+  .tools {
+    gap: 12px;
+  }
+  .switch > * {
+    padding: 9px 11px;
+  }
+  .mob {
+    display: flex;
+  }
+  .map-page {
+    display: block;
+  }
+  .map-page .panel {
+    display: none;
+  }
+  .map-page .panel.open {
+    display: flex;
+    position: absolute;
+    left: 0;
+    z-index: 1100;
+    width: min(400px, 100%);
+    box-shadow: var(--shadow);
+  }
+  .map-result {
+    bottom: -20px;
+  }
+  .auth {
+    display: block;
+    max-width: 525px;
+    margin-top: 15px;
+    min-height: 0;
+  }
+  .auth-art {
+    display: none;
+  }
+  .detail-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .detail-body {
+    display: contents;
+  }
+  .gallery,
+  .price-box,
+  .detail-body > .warning {
+    width: 100%;
+    order: -2;
+  }
+  .price-box {
+    order: -1;
+    position: static;
+    gap: 14px;
+  }
+  .facts {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mini-wrap {
+    width: 100%;
+  }
+  .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chart {
+    padding: 20px;
+  }
+  .manage-row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .actions {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 680px) {
+  :root {
+    --nav: 66px;
+    font-size: 14px;
+  }
+  .wrap {
+    width: calc(100% - 32px);
+  }
+  .brand {
+    font-size: 21px;
+    gap: 7px;
+  }
+  .brand img {
+    width: 32px;
+    height: 32px;
+  }
+  .nav {
+    gap: 8px;
+  }
+  .nav-actions {
+    gap: 2px;
+  }
+  .nav-actions .add,
+  .nav-actions .login span {
+    display: none;
+  }
+  .login {
+    padding: 7px;
+    min-height: 38px;
+    border: 0;
+  }
+  .nav-actions .icon {
+    width: 36px;
+    height: 36px;
+  }
+  .catalog {
+    padding-top: 4px;
+    padding-bottom: 38px;
+  }
+  .hero {
+    border-radius: 21px;
+    min-height: 330px;
+    padding: 30px 16px 16px;
+    gap: 27px;
+    background-image: linear-gradient(100deg, #052e39f2 0%, #092b3f99 100%), url('/almaty.webp');
+    background-position: 62% 75%;
+  }
+  .hero h1 {
+    font-size: clamp(30px, 7.1vw, 40px);
+    line-height: 1.1;
+    max-width: 360px;
+  }
+  .hero-text {
+    padding-inline: 4px;
+  }
+  .hero p {
+    font-size: 14px;
+    line-height: 1.45;
+    margin-top: 10px;
+    max-width: 340px;
+  }
+  .searchbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 15px;
+    padding: 8px;
+    gap: 4px;
+  }
+  .searchbar .btn {
+    font-size: 14px;
+    min-height: 42px;
+    min-width: 0;
+    padding: 11px 6px;
+    border-radius: 10px;
+  }
+  .searchbar .search-text {
+    padding-inline: 6px;
+    gap: 5px;
+  }
+  .room-select,
+  .money {
+    padding: 0 7px;
+  }
+  .room-select svg {
+    right: 5px;
+  }
+  .price-btn,
+  .room-select select,
+  .searchbar .search-text input {
+    font-size: 13px;
+    min-height: 40px;
+  }
+  .money .flyout {
+    right: 0;
+    max-width: 74vw;
+  }
+  .toolbar {
+    margin: 28px 0 15px;
+    gap: 13px;
+  }
+  .toolbar .tools {
+    width: 100%;
+    justify-content: space-between;
+    gap: 7px;
+  }
+  .sort select,
+  .switch > * {
+    font-size: 13px;
+  }
+  .switch > * {
+    padding: 8px 9px;
+    gap: 5px;
+  }
+  .sort {
+    gap: 4px;
+  }
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .visual {
+    height: clamp(167px, 47vw, 252px);
+  }
+  .card-copy {
+    padding: 16px 17px 14px;
+  }
+  .card-copy h3 {
+    font-size: 23px;
+  }
+  .traits {
+    font-size: 13px;
+  }
+  .details {
+    margin-top: 13px;
+    padding-top: 11px;
+  }
+  .pages {
+    gap: 3px;
+  }
+  .pages .icon {
+    min-width: 32px;
+    height: 34px;
+    padding: 4px;
+    font-size: 13px;
+  }
+  .pages svg {
+    width: 18px;
+  }
+  .pages span {
+    gap: 2px;
+  }
+  footer > .row {
+    padding: 23px 0;
+    gap: 15px;
+  }
+  .about,
+  .detail,
+  .editor,
+  .dashboard {
+    padding-top: 16px;
+    padding-bottom: 45px;
+  }
+  .about .hero {
+    min-height: 185px;
+    padding: 21px;
+  }
+  .about p {
+    font-size: 15px;
+  }
+  .about h1 {
+    font-size: 29px;
+  }
+  .auth form {
+    padding: 24px 20px;
+  }
+  .fields {
+    gap: 13px 10px;
+  }
+  .fields label {
+    font-size: 13px;
+  }
+  .fields input,
+  .fields select {
+    padding: 9px 10px;
+    font-size: 14px;
+  }
+  dialog > section {
+    padding: 18px;
+  }
+  dialog h2 {
+    font-size: 21px;
+  }
+  .stack {
+    gap: 17px;
+  }
+  .sticky-bottom {
+    bottom: -18px;
+  }
+  .sticky-bottom .btn {
+    padding: 12px;
+  }
+  .surface {
+    padding: 18px;
+    border-radius: 16px;
+  }
+  .facts {
+    grid-template-columns: 1fr;
+  }
+  .gallery .map-art,
+  .photo {
+    aspect-ratio: 1.48;
+    border-radius: 16px;
+  }
+  .detail > .row .outline {
+    padding: 8px;
+    min-height: 38px;
+    font-size: 12px;
+  }
+  .detail > .row {
+    gap: 7px;
+  }
+  .detail .place {
+    font-size: 14px;
+  }
+  .detail-body h2 {
+    margin-top: 6px;
+  }
+  .mini {
+    height: 270px;
+  }
+  .photo-note {
+    bottom: 12px;
+    left: 12px;
+    padding: 6px;
+    font-size: 11px;
+  }
+  .map-tools {
+    left: 10px;
+    top: 14px;
+    gap: 5px;
+    flex-wrap: wrap;
+    max-width: calc(100% - 67px);
+  }
+  .map-tools .icon {
+    height: 35px;
+    width: 35px;
+  }
+  .map-tools .icon svg {
+    width: 19px;
+  }
+  .map-tools .btn {
+    font-size: 12px;
+    min-height: 36px;
+    padding: 9px;
+    gap: 5px;
+  }
+  .preview {
+    bottom: 25px;
+  }
+  .uploads {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .metrics > div {
+    padding: 14px;
+  }
+  .metrics b {
+    font-size: 24px;
+  }
+  .tabline {
+    gap: 18px;
+  }
+  .dashboard .btn {
+    font-size: 13px;
+    min-height: 40px;
+    padding: 11px 12px;
+  }
+  .dashboard small {
+    font-size: 12px;
+  }
+  .dashboard > .between > .row:first-child {
+    max-width: 100%;
+    flex-wrap: nowrap;
+  }
+  .dashboard > .between > .row:first-child > div {
+    min-width: 0;
+  }
+  .dashboard .auto {
+    font-size: 13px;
+    min-height: 40px;
+    padding: 8px;
+  }
+  .management-tools .search-text {
+    min-width: 100%;
+  }
+  .ranks button {
+    font-size: 11px;
+    grid-template-columns: 97px minmax(0, 1fr) 86px;
+  }
+  .chart h3 {
+    font-size: 18px;
+  }
+}
+@media (max-width: 375px) {
+  .wrap {
+    width: calc(100% - 22px);
+  }
+  .hero {
+    padding: 24px 10px 10px;
+  }
+  .traits span + span:before {
+    margin: 0 5px;
+  }
+  .tools .sort svg {
+    display: none;
+  }
+  .switch > * {
+    padding: 7px;
+  }
+  .site-actions {
+    gap: 4px;
+  }
+  .card-copy h3 {
+    font-size: 21px;
+  }
+  .facts > div {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation-duration: 0.001s !important;
+    transition-duration: 0.001s !important;
+  }
+}

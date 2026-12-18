@@ -1,0 +1,30 @@
+# Render Blueprint: backend (FastAPI in Docker) on the free plan.
+# The database lives in Neon (free, does not expire) — paste its connection
+# string into DATABASE_URL when Render asks. Photos are stored in that database.
+# Render -> New -> Blueprint -> choose this repository.
+services:
+  - type: web
+    name: almaestate-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: PUBLIC_ORIGIN
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SECURE_COOKIE
+        value: "true"
+      - key: SESSION_HOURS
+        value: "12"
+      - key: MEDIA_STORAGE
+        value: database
+      - key: PROXY_CLIENT_IP
+        value: "true"

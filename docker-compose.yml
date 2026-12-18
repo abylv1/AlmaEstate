@@ -1,0 +1,46 @@
+name: almaestate
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Generate .env with python configure.py}
+      APP_DB_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env with python configure.py}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./deploy/01-user.sql:/docker-entrypoint-initdb.d/01-user.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+      interval: 4s
+      retries: 25
+      timeout: 4s
+  app:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate .env with python configure.py}
+      JWT_SECRET: ${JWT_SECRET:?Generate .env with python configure.py}
+      SECURE_COOKIE: ${SECURE_COOKIE:-false}
+      SESSION_HOURS: ${SESSION_HOURS:-12}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - photos:/srv/almaestate/uploads
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request;urllib.request.urlopen('http://localhost:8000/api/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+volumes:
+  database:
+  photos:

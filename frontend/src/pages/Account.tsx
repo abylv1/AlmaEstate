@@ -1,0 +1,316 @@
+import { FormEvent, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Plus, LogOut, Heart, UserRound, ArrowUpRight } from 'lucide-react';
+import { api, roles, useGet, href, errorOf, when, statuses } from '../services/api';
+import { useSession } from '../hooks/session';
+import { display, labels } from '../components/Filters';
+import { Manage, Metrics } from '../components/Manage';
+import { Empty, Loading, Problem, Pages } from '../components/UI';
+import type { Filters, Inquiry, Page, Item, Rollup, User } from '../types';
+
+export function Settings() {
+  const { user, refresh, notify } = useSession();
+  const [error, fail] = useState('');
+  async function save(e: FormEvent<HTMLFormElement>, password = false) {
+    e.preventDefault();
+    fail('');
+    const form = e.currentTarget,
+      raw = Object.fromEntries(new FormData(form));
+    try {
+      if (password) {
+        await api('/auth/password', 'PUT', raw);
+        form.reset();
+      } else refresh(await api<User>('/auth/me', 'PUT', { ...raw, phone: raw.phone || null }));
+      notify(password ? 'Пароль изменён. Остальные сеансы завершены.' : 'Профиль сохранён');
+    } catch (err) {
+      fail(errorOf(err));
+    }
+  }
+  return (
+    <div className="stack">
+      <form className="stack surface" onSubmit={(e) => save(e)}>
+        <h2>Профиль</h2>
+        <div className="fields">
+          <label>
+            Имя
+            <input name="name" required minLength={2} maxLength={90} defaultValue={user?.name} />
+          </label>
+          <label>
+            Телефон
+            <input name="phone" type="tel" defaultValue={user?.phone || ''} />
+          </label>
+        </div>
+        <label>
+          О себе
+          <textarea rows={3} maxLength={1000} name="bio" defaultValue={user?.bio || ''} />
+        </label>
+        {user?.role === 'seller' && <small>Имя, описание и телефон видны в ваших объявлениях.</small>}
+        <button className="btn">Сохранить профиль</button>
+      </form>
+      {error && <Problem error={error} />}
+      <form className="stack surface" onSubmit={(e) => save(e, true)}>
+        <h2>Смена пароля</h2>
+        <div className="fields">
+          <label>
+            Текущий пароль
+            <input
+              type="password"
+              name="current"
+              required
+              minLength={10}
+              maxLength={128}
+              autoComplete="current-password"
+            />
+          </label>
+          <label>
+            Новый пароль
+            <input
+              type="password"
+              name="password"
+              required
+              minLength={10}
+              maxLength={128}
+              autoComplete="new-password"
+            />
+          </label>
+        </div>
+        <button className="btn outline">Изменить пароль</button>
+      </form>
+    </div>
+  );
+}
+function Messages() {
+  const { data, error } = useGet<Inquiry[]>('/inquiries', true, 0),
+    { refresh, notify } = useSession();
+  async function update(id: number, status: string, reply?: string) {
+    try {
+      await api('/inquiries/' + id, 'PATCH', { status, reply });
+      refresh();
+      notify('Обращение обновлено');
+    } catch (e) {
+      notify(errorOf(e));
+    }
+  }
+  if (error) return <Problem error={error} />;
+  if (!data) return <Loading />;
+  if (!data.length) return <Empty title="Сообщений пока нет" />;
+  return (
+    <div className="stack">
+      {data.map((i) => (
+        <section className="stack surface" key={i.id}>
+          <div className="row between">
+            <small>
+              {i.incoming ? 'От · ' + i.author : 'Ваше сообщение'} · {when(i.created_at)}
+            </small>
+            <span className="badge">
+              {{ new: 'Новое', answered: 'Есть ответ', closed: 'Закрыто' }[i.status]}
+            </span>
+          </div>
+          <Link className="row-title" to={'/property/' + i.property_id}>
+            {i.title}
+          </Link>
+          <p className="multiline">{i.message}</p>
+          {i.reply && (
+            <div className="reply multiline">
+              <b>Ответ продавца</b>
+              <p>{i.reply}</p>
+            </div>
+          )}
+          {i.incoming && i.status !== 'closed' && (
+            <form
+              className="stack"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void update(i.id, 'answered', String(new FormData(e.currentTarget).get('reply')));
+              }}
+            >
+              <textarea
+                name="reply"
+                required
+                maxLength={1600}
+                rows={2}
+                placeholder="Ответить покупателю"
+                defaultValue={i.reply || ''}
+              />
+              <div className="row">
+                <button className="btn">Отправить ответ</button>
+                <button className="link" type="button" onClick={() => update(i.id, 'closed')}>
+                  Закрыть обращение
+                </button>
+              </div>
+            </form>
+          )}
+          {i.incoming && i.status === 'closed' && (
+            <button className="link" onClick={() => update(i.id, 'new')}>
+              Открыть снова
+            </button>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
+function History() {
+  const { data, error } = useGet<{ id: number; filters: Filters; created_at: string }[]>(
+      '/history',
+      true,
+      0,
+    ),
+    { refresh, notify } = useSession();
+  async function clear() {
+    if (!confirm('Очистить историю поиска?')) return;
+    try {
+      await api('/history', 'DELETE', {});
+      refresh();
+    } catch (e) {
+      notify(errorOf(e));
+    }
+  }
+  if (error) return <Problem error={error} />;
+  if (!data) return <Loading />;
+  if (!data.length)
+    return (
+      <Empty title="История поиска пуста">
+        <Link className="link" to="/catalog">
+          Подобрать квартиру
+        </Link>
+      </Empty>
+    );
+  return (
+    <div className="stack">
+      <button className="link" onClick={clear}>
+        Очистить историю
+      </button>
+      {data.map((i) => (
+        <Link key={i.id} className="surface row between" to={href('/catalog', i.filters)}>
+          <div>
+            <b>
+              {Object.entries(i.filters)
+                .map(([k, v]) => labels[k] + ' · ' + display(k, v))
+                .join(', ')}
+            </b>
+            <small>{when(i.created_at)}</small>
+          </div>
+          <ArrowUpRight />
+        </Link>
+      ))}
+    </div>
+  );
+}
+function Seller() {
+  const [params, set] = useSearchParams(),
+    page = params.get('page') || '1',
+    state = params.get('status') || '';
+  const { data: stats, error: statError } = useGet<Rollup>('/seller/overview');
+  const { data, error } = useGet<Page<Item>>(href('/seller/properties', { page, status: state }), true, 0);
+  return (
+    <div className="stack">
+      {statError && <Problem error={statError} />}
+      {stats && (
+        <Metrics
+          values={[
+            ['Все объекты', stats.total],
+            ['Опубликовано', stats.published],
+            ['На проверке', stats.pending],
+            ['Просмотры', stats.views],
+            ['В избранном', stats.likes],
+            ['Обращения', stats.inquiries],
+          ]}
+        />
+      )}
+      <div className="row between">
+        <h2>Мои объявления</h2>
+        <select
+          aria-label="Статус"
+          className="auto"
+          value={state}
+          onChange={(e) => set({ status: e.target.value })}
+        >
+          <option value="">Все статусы</option>
+          {Object.entries(statuses).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </div>
+      {error ? (
+        <Problem error={error} />
+      ) : data ? (
+        <>
+          <Manage items={data.items} />
+          <Pages {...data} onPage={(n) => set({ page: String(n), status: state })} />
+        </>
+      ) : (
+        <Loading />
+      )}
+    </div>
+  );
+}
+export default function Account({ seller = false }: { seller?: boolean }) {
+  const { user, logout, notify } = useSession(),
+    [params, set] = useSearchParams();
+  const tab = params.get('tab') || (seller ? 'properties' : 'profile');
+  if (!user) return null;
+  return (
+    <main className="wrap dashboard stack">
+      <div className="row between">
+        <div className="row">
+          <i className="avatar">
+            <UserRound />
+          </i>
+          <div>
+            <h2>{user.name}</h2>
+            <small>
+              {roles[user.role]} · {user.email}
+            </small>
+          </div>
+        </div>
+        <div className="row">
+          {user.role === 'seller' && (
+            <Link className="btn" to="/sell">
+              <Plus size={17} />
+              Добавить квартиру
+            </Link>
+          )}
+          {user.role === 'admin' && (
+            <Link className="btn" to="/admin">
+              Панель управления
+            </Link>
+          )}
+          <button className="btn outline" onClick={() => logout().catch((e) => notify(errorOf(e)))}>
+            <LogOut size={16} />
+            Выйти
+          </button>
+        </div>
+      </div>
+      <div className="tabline">
+        {user.role === 'seller' && (
+          <Link className={tab === 'properties' ? 'on' : ''} to="/seller">
+            Мои объекты
+          </Link>
+        )}
+        {Object.entries({ profile: 'Профиль', messages: 'Сообщения', history: 'История поиска' }).map(
+          ([k, v]) => (
+            <button key={k} className={tab === k ? 'on' : ''} onClick={() => set({ tab: k })}>
+              {v}
+            </button>
+          ),
+        )}
+        <Link to="/favorites">
+          <Heart size={15} />
+          Избранное
+        </Link>
+      </div>
+      {tab === 'properties' && user.role === 'seller' ? (
+        <Seller />
+      ) : tab === 'messages' ? (
+        <Messages />
+      ) : tab === 'history' ? (
+        <History />
+      ) : (
+        <Settings />
+      )}
+    </main>
+  );
+}

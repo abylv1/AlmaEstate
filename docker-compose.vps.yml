@@ -1,0 +1,32 @@
+# VPS: сайт, сервер и база на одном адресе с HTTPS (как на Hostinger VPS).
+# Запуск: docker compose -f docker-compose.yml -f docker-compose.vps.yml up -d --build
+# Обычно это делает deploy/install-vps.sh.
+services:
+  app:
+    # Наружу порт не открываем: все запросы приходят через Caddy.
+    ports: !reset []
+    environment:
+      SECURE_COOKIE: "true"
+      PUBLIC_ORIGIN: https://${DOMAIN:?Укажите DOMAIN в .env}
+      # Настоящий IP посетителя берётся из заголовков Caddy (нужно для лимитов входа).
+      UVICORN_PROXY_HEADERS: "true"
+      UVICORN_FORWARDED_ALLOW_IPS: "*"
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?Укажите DOMAIN в .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+volumes:
+  caddy_data:
+  caddy_config:

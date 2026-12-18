@@ -1,0 +1,10 @@
+# Netlify settings for deploys from GitHub. Redirects and headers live in
+# frontend/public/_redirects and frontend/public/_headers, so they also work
+# when you drag the ready site folder into Netlify by hand.
+[build]
+  base = "frontend"
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

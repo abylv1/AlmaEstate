@@ -1,0 +1,217 @@
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { List, LocateFixed, ArrowUpRight, SlidersHorizontal, X, ChevronsUpDown } from 'lucide-react';
+import L from 'leaflet';
+import Supercluster from 'supercluster';
+import { useMap, center, locationIcon } from '../components/Geo';
+import { Fields, changed } from '../components/Filters';
+import { Problem } from '../components/UI';
+import { api, clean, fmt, href, price, short, useGet } from '../services/api';
+import { useSession } from '../hooks/session';
+import type { MarkerRow, Point, Filters } from '../types';
+
+function fit(map: L.Map, rows: MarkerRow[], all = false) {
+  const local = all ? rows : rows.filter((r) => r[1] > 43.05 && r[1] < 43.5 && r[2] > 76.65 && r[2] < 77.2);
+  const points = (local.length ? local : rows).map((r) => [r[1], r[2]] as Point);
+  if (points.length) map.fitBounds(points, { padding: [32, 32], maxZoom: 16, animate: true });
+  else map.setView(center, 12);
+}
+export default function MapPage() {
+  const [params, setParams] = useSearchParams(),
+    { user } = useSession();
+  const { node, map } = useMap();
+  const [open, toggle] = useState(false);
+  const [picked, select] = useState<MarkerRow[]>([]);
+  const focus = Number(params.get('focus'));
+  const active = useMemo(
+    () => clean({ ...Object.fromEntries(params), page: '', size: '', focus: '' }),
+    [params],
+  );
+  const [f, set] = useState<Filters>(active);
+  const { data, error, isFetching } = useGet<MarkerRow[]>(href('/markers', active));
+  const previous = useRef('');
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if (JSON.stringify(f) !== JSON.stringify(active)) {
+        setParams(f, { replace: true });
+        if (user) void api('/history', 'POST', f).catch(() => {});
+      }
+    }, 360);
+    return () => clearTimeout(id);
+  }, [f, active]);
+  const index = useMemo(() => {
+    if (!data) return;
+    return new Supercluster<{ row: MarkerRow }>({ radius: 133, maxZoom: 19, minPoints: 2 }).load(
+      data.map((row) => ({
+        type: 'Feature',
+        properties: { row },
+        geometry: { type: 'Point', coordinates: [row[2], row[1]] },
+      })),
+    );
+  }, [data]);
+  useEffect(() => {
+    select([]);
+    if (!map || !data || !index) return;
+    const layer = L.layerGroup().addTo(map);
+    const chosen = data.find((r) => r[0] === focus);
+    const key = params.toString();
+    if (chosen) {
+      map.setView([chosen[1], chosen[2]], 17);
+      select([chosen]);
+    } else if (previous.current !== key || !key) {
+      fit(map, data);
+    }
+    previous.current = key;
+    function paint() {
+      if (!map || !index) return;
+      const b = map.getBounds().pad(0.1),
+        z = map.getZoom();
+      const hits = index.getClusters([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], Math.round(z));
+      layer.clearLayers();
+      for (const obj of hits) {
+        const [x, y] = obj.geometry.coordinates,
+          p = obj.properties,
+          pt: Point = [y, x];
+        const multi = 'cluster' in p;
+        const label = multi ? fmt(p.point_count) : short(p.row[3]);
+        const size = multi ? (p.point_count > 99 ? 46 : 36) : 80;
+        const marker = L.marker(pt, {
+          title: multi ? 'Объектов · ' + label : price(p.row[3]),
+          icon: L.divIcon({
+            className: multi ? 'bundle' : 'price-marker',
+            html: label,
+            iconSize: [size, multi ? size : 30],
+          }),
+        });
+        marker.on('click', () => {
+          if (!multi) {
+            select([p.row]);
+            return;
+          }
+          const expand = index.getClusterExpansionZoom(p.cluster_id);
+          if (expand > 19 || z >= 19) {
+            const group = index.getLeaves(p.cluster_id, Infinity).map((a) => a.properties.row);
+            select(group);
+            if (z < 17) map.flyTo(pt, 17, { duration: 0.45 });
+          } else {
+            select([]);
+            map.flyTo(pt, expand, { duration: 0.42 });
+          }
+        });
+        layer.addLayer(marker);
+      }
+      if (chosen)
+        layer.addLayer(
+          L.marker([chosen[1], chosen[2]], { icon: locationIcon, zIndexOffset: 1000 }).on('click', () =>
+            select([chosen]),
+          ),
+        );
+    }
+    const clear = () => select([]);
+    map.on('moveend', paint);
+    map.on('click', clear);
+    paint();
+    return () => {
+      map.off('moveend', paint);
+      map.off('click', clear);
+      map.removeLayer(layer);
+    };
+  }, [map, data, index, focus]);
+  return (
+    <main className="map-page">
+      <aside className={open ? 'panel open' : 'panel'}>
+        <div className="row between">
+          <h2>Фильтры</h2>
+          <button className="link" onClick={() => set({})}>
+            Сбросить
+          </button>
+          <button className="icon mob" onClick={() => toggle(false)} aria-label="Закрыть">
+            <X />
+          </button>
+        </div>
+        <label>
+          Поиск
+          <input
+            placeholder="Район, адрес или номер"
+            value={f.q || ''}
+            onChange={(e) => set(changed(f, 'q', e.target.value))}
+          />
+        </label>
+        <Fields value={f} change={(k, v) => set(changed(f, k, v))} />
+        <div className="map-result">
+          {error ? (
+            <Problem error={error} />
+          ) : (
+            <b>{isFetching ? 'Ищем…' : fmt(data?.length || 0) + ' на карте'}</b>
+          )}
+          <Link className="btn" to={href('/catalog', f)}>
+            <List size={17} />К списку квартир
+          </Link>
+          <button className="btn mob outline" onClick={() => toggle(false)}>
+            Посмотреть на карте
+          </button>
+        </div>
+      </aside>
+      <div className="map-stage">
+        <div ref={node} className="full-map" aria-label="Карта квартир Алматы" />
+        <div className="map-tools">
+          <button className="btn mob" onClick={() => toggle(true)}>
+            <SlidersHorizontal size={16} />
+            Фильтры {data ? fmt(data.length) : ''}
+          </button>
+          <Link className="btn mob outline" to={href('/catalog', f)}>
+            <List size={16} />
+            Список
+          </Link>
+          <button
+            title="Центрировать на Алматы"
+            aria-label="Центрировать на Алматы"
+            className="icon"
+            onClick={() => map?.flyTo(center, 12)}
+          >
+            <LocateFixed />
+          </button>
+          <button
+            title="Показать все точки"
+            aria-label="Показать все точки"
+            className="icon"
+            onClick={() => map && data && fit(map, data, true)}
+          >
+            <ChevronsUpDown />
+          </button>
+        </div>
+        {!open && (error || data?.length === 0) && (
+          <div className="map-none">
+            {error ? <Problem error={error} /> : 'По заданным условиям квартир нет'}
+          </div>
+        )}
+        {picked.length > 0 && (
+          <div className="preview">
+            <div className="row between">
+              <b>{picked.length === 1 ? 'Квартира' : 'Объектов в этой точке · ' + picked.length}</b>
+              <button aria-label="Закрыть" className="icon" onClick={() => select([])}>
+                <X size={17} />
+              </button>
+            </div>
+            {picked.map((r) => (
+              <Link
+                key={r[0]}
+                to={'/property/' + r[0]}
+                state={{ from: '/map?' + params.toString() }}
+                className="map-link"
+              >
+                <div>
+                  <strong>{price(r[3])}</strong>
+                  <p>
+                    {r[4]}-комн. · {r[5]} м² · № {r[0]}
+                  </p>
+                </div>
+                <ArrowUpRight />
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
