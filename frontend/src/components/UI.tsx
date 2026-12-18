@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef, useState } from 'react';
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, SearchX, X, LoaderCircle } from 'lucide-react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useSession } from '../hooks/session';
@@ -176,13 +176,25 @@ export function Dropdown({
   const value = controlled ?? own;
   const [open, setOpen] = useState(false),
     [active, point] = useState(-1),
-    box = useRef<HTMLDivElement>(null);
+    box = useRef<HTMLDivElement>(null),
+    menu = useRef<HTMLUListElement>(null);
   const current = choices.find((c) => c.value === value) || choices[0];
   useEffect(() => {
     if (!open) return;
     const close = (e: Event) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+  // Keep the open menu fully on screen: nudge it sideways if it would spill past an edge.
+  useLayoutEffect(() => {
+    const m = menu.current;
+    if (!open || !m) return;
+    m.style.transform = '';
+    const r = m.getBoundingClientRect(),
+      edge = 8,
+      w = document.documentElement.clientWidth;
+    const dx = r.right > w - edge ? w - edge - r.right : r.left < edge ? edge - r.left : 0;
+    if (dx) m.style.transform = `translateX(${Math.round(Math.max(dx, edge - r.left))}px)`;
   }, [open]);
   function choose(v: string) {
     setOpen(false);
@@ -237,7 +249,7 @@ export function Dropdown({
         />
       )}
       {open && (
-        <ul className={'area-menu dropdown-menu ' + align} role="listbox" aria-label={label}>
+        <ul ref={menu} className={'area-menu dropdown-menu ' + align} role="listbox" aria-label={label}>
           {choices.map((c, i) => (
             <li
               key={c.value}

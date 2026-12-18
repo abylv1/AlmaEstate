@@ -114,7 +114,7 @@ function Header() {
     window.scrollTo(0, 0);
   }, [loc.pathname]);
   return (
-    <header>
+    <header className="site-header">
       <div className="wrap nav">
         <Brand />
         <nav className={open ? 'open' : ''} onClick={() => toggle(false)}>
