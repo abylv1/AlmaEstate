@@ -53,7 +53,10 @@ def matching(f):
         value = getattr(f, name)
         if value is not None:
             field = getattr(P, name)
-            conditions.append(field.is_(None) if value == "__unknown" else field == value)
+            if name == "rooms" and value >= 5:
+                conditions.append(field >= 5)  # "5+" in the search covers every larger flat
+            else:
+                conditions.append(field.is_(None) if value == "__unknown" else field == value)
     for name in ("price", "area"):
         lo, hi = getattr(f, name + "_min"), getattr(f, name + "_max")
         if lo is not None:

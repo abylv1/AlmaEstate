@@ -1,5 +1,5 @@
-import { ReactNode, useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, SearchX, X, LoaderCircle } from 'lucide-react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, SearchX, X, LoaderCircle } from 'lucide-react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useSession } from '../hooks/session';
 import { errorOf } from '../services/api';
@@ -145,4 +145,92 @@ export function Guard({ roles, children }: { roles?: Role[]; children: ReactNode
       </Empty>
     );
   return <>{children}</>;
+}
+
+export type Choice = { value: string; label: ReactNode; short?: ReactNode };
+/** A styled single-choice dropdown that matches the district search menu. */
+export function Dropdown({
+  value,
+  choices,
+  onChange,
+  label,
+  className = '',
+  icon,
+  align = 'left',
+}: {
+  value: string;
+  choices: Choice[];
+  onChange: (v: string) => void;
+  label: string;
+  className?: string;
+  icon?: ReactNode;
+  align?: 'left' | 'right';
+}) {
+  const [open, setOpen] = useState(false),
+    [active, point] = useState(-1),
+    box = useRef<HTMLDivElement>(null);
+  const current = choices.find((c) => c.value === value) || choices[0];
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+  function choose(v: string) {
+    setOpen(false);
+    if (v !== value) onChange(v);
+  }
+  function key(e: React.KeyboardEvent) {
+    if (e.key === 'Escape') return setOpen(false);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!open) {
+        setOpen(true);
+        point(choices.indexOf(current));
+        return;
+      }
+      const d = e.key === 'ArrowDown' ? 1 : -1;
+      point((i) => (i + d + choices.length) % choices.length);
+    }
+    if (e.key === 'Enter' && open && active >= 0) {
+      e.preventDefault();
+      choose(choices[active].value);
+    }
+  }
+  return (
+    <div className={'dropdown ' + className} ref={box} onKeyDown={key}>
+      <button
+        type="button"
+        className="dropdown-btn"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+          point(choices.indexOf(current));
+        }}
+      >
+        {icon}
+        <span>{current?.short ?? current?.label}</span>
+        <ChevronDown size={16} className={open ? 'flip' : ''} />
+      </button>
+      {open && (
+        <ul className={'area-menu dropdown-menu ' + align} role="listbox" aria-label={label}>
+          {choices.map((c, i) => (
+            <li
+              key={c.value}
+              role="option"
+              aria-selected={c.value === value}
+              className={(c.value === value ? 'on ' : '') + (i === active ? 'active' : '')}
+              onMouseEnter={() => point(i)}
+              onClick={() => choose(c.value)}
+            >
+              {c.label}
+              {c.value === value && <Check size={16} />}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }

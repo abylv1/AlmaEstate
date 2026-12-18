@@ -20,7 +20,7 @@ document.addEventListener(
   { passive: true },
 );
 import { Session, useSession } from './hooks/session';
-import { Guard, Empty, Loading } from './components/UI';
+import { Guard, Empty, Loading, Dropdown } from './components/UI';
 import { Catalog, About } from './pages/Catalog';
 import { Auth } from './pages/Auth';
 import { ApiError } from './services/api';
@@ -54,16 +54,19 @@ function Brand() {
 }
 function LangSwitch() {
   return (
-    <div className="lang" title={t('Язык')}>
-      <Globe size={17} />
-      <select aria-label={t('Язык')} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
-        {langs.map((l) => (
-          <option key={l.code} value={l.code}>
-            {l.label}
-          </option>
-        ))}
-      </select>
-    </div>
+    <Dropdown
+      className="lang"
+      align="right"
+      label={t('Язык')}
+      icon={<Globe size={17} />}
+      value={lang}
+      onChange={(v) => setLang(v as Lang)}
+      choices={langs.map((l) => ({
+        value: l.code,
+        label: l.name,
+        short: l.label,
+      }))}
+    />
   );
 }
 function Header() {

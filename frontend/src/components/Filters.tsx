@@ -3,7 +3,7 @@ import { ChevronDown, MapPin, Search, SlidersHorizontal, X, RotateCcw } from 'lu
 import type { Filters } from '../types';
 import { clean, useOptions, short, price } from '../services/api';
 import type { Options } from '../types';
-import { Modal, Problem } from './UI';
+import { Dropdown, Modal, Problem } from './UI';
 import { t } from '../i18n';
 export const labels: Filters = {
   q: t('Поиск'),
@@ -30,19 +30,21 @@ export const display = (k: string, v: string) =>
       ? price(+v)
       : k.startsWith('area_')
         ? v + t(' м²')
-        : k === 'source'
-          ? v === 'csv'
-            ? t('Из базы CSV')
-            : t('От продавца')
-          : t(v);
+        : k === 'rooms'
+          ? roomLabel(v)
+          : k === 'source'
+            ? v === 'csv'
+              ? t('Из базы CSV')
+              : t('От продавца')
+            : t(v);
 type Props = { filters: Filters; apply: (next: Filters) => void };
 type FieldsProps = { value: Filters; change: (k: string, v: string) => void };
 const numberKeys = ['price_min', 'price_max', 'area_min', 'area_max', 'year', 'floor', 'floors'];
-function roomValues(available: number[] = [], selected = '') {
-  return [...new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, ...available, Number(selected)])]
-    .filter((n) => n >= 1 && n <= 100)
-    .sort((a, b) => a - b);
+function roomValues() {
+  return [1, 2, 3, 4, 5];
 }
+/** 5 means "5 rooms or more" in search filters. */
+export const roomLabel = (v: string | number) => (+v >= 5 ? '5' + t(' и более комнат') : v + t('-комнатная'));
 export function Fields({ value: f, change }: FieldsProps) {
   const { data: o, error } = useOptions();
   const sub = [
@@ -64,7 +66,7 @@ export function Fields({ value: f, change }: FieldsProps) {
           <option value="">{t('Любой')}</option>
           {list.map((v) => (
             <option key={v} value={v}>
-              {t(v)}
+              {k === 'rooms' ? roomLabel(v) : t(v)}
             </option>
           ))}
           {unknown && <option value="__unknown">{t('Не указан')}</option>}
@@ -91,7 +93,7 @@ export function Fields({ value: f, change }: FieldsProps) {
           />
         </label>
       ))}
-      {select('rooms', roomValues(o?.available_rooms, f.rooms).map(String))}
+      {select('rooms', roomValues().map(String))}
       {select('building', o?.buildings || [])}
       {select('renovation', o?.renovations || [])}
       <label>
@@ -183,22 +185,16 @@ export function SearchBar({ filters, apply }: Props) {
           }}
           submit={submit}
         />
-        <div className="room-select">
-          <select
-            aria-label={t('Количество комнат')}
-            value={f.rooms || ''}
-            onChange={(e) => change('rooms', e.target.value)}
-          >
-            <option value="">{t('Комнаты')}</option>
-            {roomValues(o?.available_rooms, f.rooms).map((n) => (
-              <option value={n} key={n}>
-                {n}
-                {t('-комнатная')}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={16} />
-        </div>
+        <Dropdown
+          className="room-select"
+          label={t('Количество комнат')}
+          value={f.rooms && +f.rooms >= 5 ? '5' : f.rooms || ''}
+          onChange={(v) => change('rooms', v)}
+          choices={[
+            { value: '', label: t('Комнаты') },
+            ...roomValues().map((n) => ({ value: String(n), label: roomLabel(n) })),
+          ]}
+        />
         <div className="money" ref={box}>
           <button type="button" className="price-btn" aria-expanded={money} onClick={() => toggle(!money)}>
             <span>{range || t('Цена, ₸')}</span>
