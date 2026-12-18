@@ -955,15 +955,30 @@ input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; marg
   cursor: pointer;
   color: var(--ink);
 }
-.area-menu li.district {
-  margin-top: 4px;
-}
-.area-menu li.district small {
+.area-menu li small {
   color: var(--muted);
   font-size: 12px;
+  font-weight: 500;
 }
 .area-menu li.micro {
-  padding-left: 28px;
+  padding-left: 24px;
+  font-size: 14px;
+}
+.area-menu li.match {
+  justify-content: flex-start;
+  font-size: 14px;
+}
+.area-menu li.area-title {
+  cursor: default;
+  padding: 6px 12px 2px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.area-menu li.back {
+  color: var(--green);
   font-size: 14px;
 }
 .area-menu li.active {
