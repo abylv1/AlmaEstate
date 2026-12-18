@@ -1,5 +1,5 @@
-# AlmaEstate: Netlify forwards every /api request to the backend server on Render.
-# If Render gave your service a different address, replace almaestate-api.onrender.com below.
-/api/*  https://almaestate-api.onrender.com/api/:splat  200
+# AlmaEstate: Netlify forwards every /api request to the backend server.
+# Server: own VPS on Hostinger (srv2289414.hstgr.cloud). Old Render address: almaestate-api.onrender.com.
+/api/*  https://srv2289414.hstgr.cloud/api/:splat  200
 # Single-page app: every other address opens index.html.
 /*      /index.html  200
