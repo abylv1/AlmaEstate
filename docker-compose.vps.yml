@@ -7,7 +7,10 @@ services:
     ports: !reset []
     environment:
       SECURE_COOKIE: "true"
-      PUBLIC_ORIGIN: https://${DOMAIN:?Укажите DOMAIN в .env}
+      # Свой адрес и адрес на Netlify (если он пересылает /api сюда), через запятую.
+      PUBLIC_ORIGIN: https://${DOMAIN:?Укажите DOMAIN в .env},${EXTRA_ORIGINS:-https://almaestate.netlify.app}
+      # Фото хранятся в базе: переносятся вместе с ней и попадают в её резервные копии.
+      MEDIA_STORAGE: ${MEDIA_STORAGE:-database}
       # Настоящий IP посетителя берётся из заголовков Caddy (нужно для лимитов входа).
       UVICORN_PROXY_HEADERS: "true"
       UVICORN_FORWARDED_ALLOW_IPS: "*"
