@@ -763,5 +763,18 @@
   "от продавцов": "from sellers",
   "половина записей": "middle half",
   "Без координат, только в списке": "No coordinates, list only",
-  "Очистить сравнение": "Clear comparison"
+  "Очистить сравнение": "Clear comparison",
+  "Выдать новый пароль для ": "Issue a new password for ",
+  "Старый пароль перестанет работать, пользователь выйдет со всех устройств.": "The old password will stop working and the user will be signed out everywhere.",
+  "Выдать пароль": "Issue password",
+  "Логин: ": "Login: ",
+  "Передайте пароль пользователю. Он показывается только сейчас, потом его можно сменить в профиле.": "Give the password to the user. It is shown only now; they can change it later in their profile.",
+  "Удалить пользователя ": "Delete user ",
+  "Аккаунт, его объявления, фото, чаты и избранное удалятся навсегда. Восстановить нельзя.": "The account, its listings, photos, chats and favourites will be deleted for good. This cannot be undone.",
+  "Пользователь удалён": "User deleted",
+  "Действия": "Actions",
+  "Заблокирован": "Blocked",
+  "Разблокировать": "Unblock",
+  "Скопировать": "Copy",
+  "Скопировано": "Copied"
 }

@@ -1,15 +1,17 @@
+import secrets
 from datetime import timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
-from sqlalchemy import String, cast, delete, func, or_, select
+from sqlalchemy import String, cast, delete, func, or_, select, update
 
 from app.api.auth import account
-from app.core.security import Admin, audit, now
+from app.core.security import Admin, audit, hasher, now
 from app.database.session import DB
-from app.models import ImportRow, Log, Login, Report, SiteSettings, User, View
+from app.models import ImportRow, Inquiry, Log, Login, Photo, Report, SiteSettings, User, View
 from app.models import Property as P
 from app.schemas import Account, SiteOptions, Status
+from app.services import market, media
 from app.services.catalog import catalog_page, contains, visible
 
 router = APIRouter(prefix="/admin", tags=["Администрирование"])
@@ -121,6 +123,49 @@ def toggle(ident: int, body: Account, admin: Admin, db: DB):
     audit(db, admin, "Активация" if u.enabled else "Блокировка", ident)
     db.commit()
     return account(u)
+
+
+def editable(db, ident):
+    u = db.get(User, ident, with_for_update=True)
+    if not u:
+        raise HTTPException(404, "Пользователь не найден")
+    if u.role == "admin":
+        raise HTTPException(403, "Действие недоступно для администратора")
+    return u
+
+
+# No "0/O" or "1/l/I": the admin reads the password aloud or retypes it.
+ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+@router.post("/users/{ident}/password")
+def reset_password(ident: int, admin: Admin, db: DB):
+    """Passwords are stored only as hashes, so the admin issues a new one instead of reading it."""
+    u = editable(db, ident)
+    password = "".join(secrets.choice(ALPHABET) for _ in range(10))
+    u.password_hash = hasher.hash(password)
+    db.execute(delete(Login).where(Login.user_id == u.id))
+    audit(db, admin, "Новый пароль", u.email)
+    db.commit()
+    return {"email": u.email, "password": password}
+
+
+@router.delete("/users/{ident}")
+def remove_user(ident: int, admin: Admin, db: DB):
+    u = editable(db, ident)
+    owned = select(P.id).where(P.seller_id == u.id)
+    keys = list(db.scalars(select(Photo.key).where(Photo.property_id.in_(owned))))
+    db.execute(delete(Inquiry).where(or_(Inquiry.author_id == u.id, Inquiry.property_id.in_(owned))))
+    db.execute(delete(Report).where(Report.author_id == u.id))
+    db.execute(delete(P).where(P.seller_id == u.id))
+    db.execute(update(Log).where(Log.actor == u.id).values(actor=None))
+    email = u.email
+    db.delete(u)
+    audit(db, admin, "Удаление пользователя", email)
+    db.commit()
+    media.remove(keys)
+    market.forget()
+    return {"ok": True}
 
 
 @router.get("/properties")

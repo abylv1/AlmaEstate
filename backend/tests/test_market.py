@@ -354,3 +354,34 @@ def test_settings_and_schema(client, accounts):
     docs = client.get("/api/openapi.json").json()
     assert "Listing" in docs["components"]["schemas"]
     assert docs["paths"]["/api/properties"]["post"]["security"] == [{"AlmaHeader": []}]
+
+
+def test_admin_password_reset_and_delete_user(client, accounts):
+    with accounts("seller") as owner, accounts() as buyer, accounts("admin") as admin:
+        saved = listing(owner, {**sample, "main": 0}, [image("red")])
+        assert saved.status_code == 201, saved.text
+        path = "/api/properties/" + str(saved.json()["id"])
+        me = owner.get("/api/auth/me").json()
+        uid = str(me["id"])
+        assert buyer.post("/api/admin/users/" + uid + "/password", json={}).status_code == 403
+        assert buyer.request("DELETE", "/api/admin/users/" + uid, json={}).status_code == 403
+        admin_id = str(admin.get("/api/auth/me").json()["id"])
+        assert admin.request("DELETE", "/api/admin/users/" + admin_id, json={}).status_code == 403
+        issued = admin.post("/api/admin/users/" + uid + "/password", json={})
+        assert issued.is_success, issued.text
+        password = issued.json()["password"]
+        assert len(password) == 10
+        assert owner.get("/api/seller/overview").status_code == 401
+        assert client.post(
+            "/api/auth/login", json={"email": me["email"], "password": "Test password 000!"}
+        ).status_code == 401
+        assert client.post(
+            "/api/auth/login", json={"email": me["email"], "password": password}
+        ).is_success
+        assert admin.request("DELETE", "/api/admin/users/" + uid, json={}).is_success
+        assert admin.get(path).status_code == 404
+        assert not stored()
+        assert admin.request("DELETE", "/api/admin/users/" + uid, json={}).status_code == 404
+        assert client.post(
+            "/api/auth/login", json={"email": me["email"], "password": password}
+        ).status_code == 401

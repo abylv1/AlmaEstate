@@ -8,7 +8,7 @@ import { Metrics, Manage } from '../components/Manage';
 import { Settings } from './Account';
 import type { Page, Item, User, Overview, Report, Log, Filters, AdminChat } from '../types';
 
-import { confirmAsk } from '../components/Ask';
+import { confirmAsk, tellAsk } from '../components/Ask';
 import { t, locale } from '../i18n';
 const tabs: Filters = {
   overview: t('Обзор'),
@@ -168,6 +168,50 @@ function Table({ tab }: { tab: string }) {
       notify(errorOf(e));
     }
   }
+  async function newPassword(u: User) {
+    if (
+      !(await confirmAsk({
+        title: t('Выдать новый пароль для ') + u.email + '?',
+        text: t('Старый пароль перестанет работать, пользователь выйдет со всех устройств.'),
+        ok: t('Выдать пароль'),
+      }))
+    )
+      return;
+    try {
+      const r = await api<{ email: string; password: string }>('/admin/users/' + u.id + '/password', 'POST', {});
+      refresh();
+      await tellAsk({
+        title: t('Новый пароль'),
+        text:
+          t('Логин: ') +
+          r.email +
+          '. ' +
+          t('Передайте пароль пользователю. Он показывается только сейчас, потом его можно сменить в профиле.'),
+        show: r.password,
+        ok: t('Готово'),
+      });
+    } catch (e) {
+      notify(errorOf(e));
+    }
+  }
+  async function dropUser(u: User) {
+    if (
+      !(await confirmAsk({
+        title: t('Удалить пользователя ') + u.email + '?',
+        text: t('Аккаунт, его объявления, фото, чаты и избранное удалятся навсегда. Восстановить нельзя.'),
+        ok: t('Удалить'),
+        danger: true,
+      }))
+    )
+      return;
+    try {
+      await api('/admin/users/' + u.id, 'DELETE', {});
+      refresh();
+      notify(t('Пользователь удалён'));
+    } catch (e) {
+      notify(errorOf(e));
+    }
+  }
   async function dropChat(c: AdminChat) {
     if (
       !(await confirmAsk({
@@ -250,7 +294,7 @@ function Table({ tab }: { tab: string }) {
                 <thead>
                   <tr>
                     {(tab === 'users'
-                      ? [t('Пользователь'), t('Роль'), t('Регистрация'), t('Последний вход или визит'), t('Доступ')]
+                      ? [t('Пользователь'), t('Роль'), t('Регистрация'), t('Последний вход или визит'), t('Действия')]
                       : tab === 'reports'
                         ? [t('Автор'), t('Дата'), t('Объект'), t('Причина'), t('Статус')]
                         : tab === 'chats'
@@ -276,24 +320,33 @@ function Table({ tab }: { tab: string }) {
                             {u.role === 'admin' ? (
                               t('Администратор')
                             ) : (
-                              <button
-                                className={u.enabled ? 'link danger' : 'link'}
-                                onClick={async () => {
-                                  if (
-                                    await confirmAsk({
-                                      title: (u.enabled ? t('Заблокировать ') : t('Активировать ')) + u.email + '?',
-                                      text: u.enabled
-                                        ? t('Пользователь не сможет войти, его объявления скроются из каталога.')
-                                        : t('Пользователь снова сможет входить на сайт.'),
-                                      ok: u.enabled ? t('Заблокировать') : t('Активировать'),
-                                      danger: u.enabled,
-                                    })
-                                  )
-                                    void update('/admin/users/' + u.id, { enabled: !u.enabled });
-                                }}
-                              >
-                                {u.enabled ? t('Заблокировать') : t('Активировать')}
-                              </button>
+                              <div className="user-actions">
+                                {!u.enabled && <span className="badge rejected">{t('Заблокирован')}</span>}
+                                <button
+                                  className={u.enabled ? 'link danger' : 'link'}
+                                  onClick={async () => {
+                                    if (
+                                      await confirmAsk({
+                                        title: (u.enabled ? t('Заблокировать ') : t('Активировать ')) + u.email + '?',
+                                        text: u.enabled
+                                          ? t('Пользователь не сможет войти, его объявления скроются из каталога.')
+                                          : t('Пользователь снова сможет входить на сайт.'),
+                                        ok: u.enabled ? t('Заблокировать') : t('Активировать'),
+                                        danger: u.enabled,
+                                      })
+                                    )
+                                      void update('/admin/users/' + u.id, { enabled: !u.enabled });
+                                  }}
+                                >
+                                  {u.enabled ? t('Заблокировать') : t('Разблокировать')}
+                                </button>
+                                <button className="link plain" onClick={() => void newPassword(u)}>
+                                  {t('Новый пароль')}
+                                </button>
+                                <button className="link danger" onClick={() => void dropUser(u)}>
+                                  {t('Удалить')}
+                                </button>
+                              </div>
                             )}
                           </td>
                         </tr>

@@ -1306,3 +1306,33 @@ dialog.ask[open] {
   background: currentColor;
   vertical-align: 1px;
 }
+.ask-show {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--wash);
+}
+.ask-show code {
+  flex: 1;
+  font-size: 19px;
+  letter-spacing: 0.06em;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.user-actions .link {
+  min-width: 0;
+  white-space: nowrap;
+}
+.user-actions .link.plain {
+  color: var(--ink-2);
+}
