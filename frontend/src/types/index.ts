@@ -76,7 +76,7 @@ export type Market = {
 export type NearbyKind = 'school' | 'kindergarten' | 'shop' | 'park' | 'mall' | 'theatre' | 'museum';
 export type Nearby = {
   radius: number;
-  groups: Record<NearbyKind, { count: number; nearest: { name: string | null; distance: number }[] }>;
+  groups: Record<NearbyKind, { count: number; nearest: { names?: Record<string, string | null>; name?: string | null; distance: number }[] }>;
   fetched_at: string;
   stale?: boolean;
 };

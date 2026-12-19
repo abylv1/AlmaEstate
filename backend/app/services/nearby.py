@@ -70,6 +70,22 @@ def kind_of(tags):
     return None
 
 
+LATIN = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+KAZAKH = set("әғқңөұүһіӘҒҚҢӨҰҮҺІ")
+
+
+def names(tags):
+    """The place name in each site language, or None: names are never shown in another language."""
+    base = (tags.get("name") or "").strip()
+    letters = {c for c in base if c.isalpha()}
+    latin = bool(letters) and letters <= LATIN
+    return {
+        "ru": tags.get("name:ru") or (base if base and not (letters & KAZAKH) else None),
+        "kk": tags.get("name:kk") or (base if letters & KAZAKH or latin else None),
+        "en": tags.get("name:en") or (base if latin else None),
+    }
+
+
 def summarise(lat, lon, elements):
     groups = {k: [] for k in KINDS}
     seen = set()
@@ -83,7 +99,7 @@ def summarise(lat, lon, elements):
         seen.add((e.get("type"), e.get("id")))
         d = round(distance(lat, lon, y, x))
         if d <= RADIUS:
-            groups[kind].append({"name": tags.get("name:ru") or tags.get("name"), "distance": d})
+            groups[kind].append({"names": names(tags), "distance": d})
     return {
         k: {"count": len(v), "nearest": sorted(v, key=lambda i: i["distance"])[:3]}
         for k, v in groups.items()
@@ -93,7 +109,7 @@ def summarise(lat, lon, elements):
 def nearby(db, lat, lon, cached_only=False):
     if config.nearby_source == "off":
         raise HTTPException(503, "Источник данных об инфраструктуре не подключён")
-    key = f"{lat:.4f},{lon:.4f}"
+    key = f"v2:{lat:.4f},{lon:.4f}"  # v2: names per language
     row = db.get(NearbyCache, key)
     now = datetime.now(timezone.utc)
     if row and now - row.fetched_at < FRESH:

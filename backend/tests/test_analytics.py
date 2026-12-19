@@ -100,7 +100,7 @@ def test_compare(client):
 def test_nearby(client, monkeypatch):
     lat, lon = 43.25, 76.92
     elements = [
-        {"type": "node", "id": 1, "lat": 43.2545, "lon": 76.92, "tags": {"amenity": "school", "name": "Школа"}},
+        {"type": "node", "id": 1, "lat": 43.2545, "lon": 76.92, "tags": {"amenity": "school", "name": "Школа", "name:en": "School"}},
         {"type": "way", "id": 2, "center": {"lat": 43.251, "lon": 76.92}, "tags": {"leisure": "park"}},
         {"type": "node", "id": 3, "lat": 43.27, "lon": 76.92, "tags": {"amenity": "school"}},  # ~2.2 km
         {"type": "node", "id": 1, "lat": 43.2545, "lon": 76.92, "tags": {"amenity": "school"}},  # duplicate
@@ -108,6 +108,9 @@ def test_nearby(client, monkeypatch):
     s = nearby.summarise(lat, lon, elements)
     assert s["school"]["count"] == 1 and 495 <= s["school"]["nearest"][0]["distance"] <= 505
     assert s["park"]["count"] == 1 and s["museum"]["count"] == 0
+    assert s["school"]["nearest"][0]["names"] == {"ru": "Школа", "kk": None, "en": "School"}
+    assert nearby.names({"name": "Americano"}) == {"ru": "Americano", "kk": "Americano", "en": "Americano"}
+    assert nearby.names({"name": "Әл-Фараби мектебі"})["ru"] is None
     calls = []
     monkeypatch.setattr(nearby, "overpass", lambda y, x: calls.append(1) or elements)
     ident = next(i["id"] for i in client.get("/api/properties").json()["items"] if i["lat"] is not None)

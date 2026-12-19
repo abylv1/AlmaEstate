@@ -2,7 +2,7 @@ import { School, Baby, ShoppingCart, Trees, Store, Drama, Landmark } from 'lucid
 import { useQuery } from '@tanstack/react-query';
 import { api, fmt } from '../services/api';
 import type { Nearby, NearbyKind } from '../types';
-import { t } from '../i18n';
+import { t, lang } from '../i18n';
 
 export const kinds: [NearbyKind, string, typeof School][] = [
   ['school', t('Школы'), School],
@@ -49,7 +49,12 @@ export function NearbyBlock({ id }: { id: number }) {
                     </b>
                     <small>
                       {g.count
-                        ? g.nearest.map((n) => (n.name ? n.name + ', ' : '') + metres(n.distance)).join(' · ')
+                        ? g.nearest
+                            .map((n) => {
+                              const name = n.names ? n.names[lang] : null;
+                              return (name ? name + ', ' : '') + metres(n.distance);
+                            })
+                            .join(' · ')
                         : t('В радиусе 1 км не найдено')}
                     </small>
                   </div>
