@@ -41,12 +41,19 @@ def distance(lat1, lon1, lat2, lon2):
 
 def overpass(lat, lon):
     parts = "".join(f"nwr{tag}(around:{RADIUS},{lat},{lon});" for tag in KINDS.values())
-    body = urllib.parse.urlencode({"data": f"[out:json][timeout:25];({parts});out center tags;"}).encode()
-    req = urllib.request.Request(
-        config.overpass_url, data=body, headers={"User-Agent": "AlmaEstate/1.0 (price comparison)"}
-    )
-    with urllib.request.urlopen(req, timeout=30) as res:
-        return json.load(res)["elements"]
+    body = urllib.parse.urlencode({"data": f"[out:json][timeout:6];({parts});out center tags;"}).encode()
+    error = None
+    # Each server gets a few seconds, so the whole answer stays within the proxy time limit.
+    for url in [u.strip() for u in config.overpass_url.split(",") if u.strip()][:3]:
+        req = urllib.request.Request(
+            url, data=body, headers={"User-Agent": "AlmaEstate/1.0 (price comparison)"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=7) as res:
+                return json.load(res)["elements"]
+        except Exception as e:  # busy server, timeout or an HTML error page
+            error = e
+    raise error or RuntimeError("No Overpass server configured")
 
 
 def kind_of(tags):

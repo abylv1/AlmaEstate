@@ -28,7 +28,12 @@ class Config(BaseSettings):
     # Points of interest within 1 km of a flat: "overpass" asks the public OpenStreetMap
     # Overpass API once per location and caches the answer; "off" hides the section.
     nearby_source: Literal["overpass", "off"] = "overpass"
-    overpass_url: str = "https://overpass-api.de/api/interpreter"
+    # Tried in order until one answers; public Overpass servers are often at capacity.
+    overpass_url: str = (
+        "https://overpass-api.de/api/interpreter,"
+        "https://overpass.private.coffee/api/interpreter,"
+        "https://overpass.kumi.systems/api/interpreter"
+    )
 
     def db_url(self):
         from sqlalchemy.engine import URL
