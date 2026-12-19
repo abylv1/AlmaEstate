@@ -84,7 +84,7 @@ cd frontend; npm ci; npm run build; cd ..
    Миграция (таблица кэша `nearby_cache`) применится сама. Пользователи, пароли и объявления не меняются.
 2. **Netlify.** Есть два способа:
    - слить ветку в `main`, и Netlify соберёт сайт сам;
-   - перетащить папку из архива `AlmaEstate-netlify-drop.zip` в Netlify Drop. В этом архиве `index.html` лежит в корне, а `_redirects` пересылает `/api` на VPS.
+   - перетащить папку из архива `AlmaEstate-netlify-drop-analytics.zip` в Netlify Drop. В этом архиве `index.html` лежит в корне, а `_redirects` пересылает `/api` на VPS.
 
 ## Демонстрация за 60 секунд
 
