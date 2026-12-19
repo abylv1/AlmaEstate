@@ -63,6 +63,10 @@ def matching(f):
             conditions.append(getattr(P, name) >= lo)
         if hi is not None:
             conditions.append(getattr(P, name) <= hi)
+    if f.below_median:
+        from app.services.market import below_median
+
+        conditions.append(below_median())
     if f.source:
         conditions.append(
             P.source_id.is_(None) if f.source == "seller" else P.source_id.is_not(None)
@@ -76,6 +80,8 @@ def ordering(sort):
         "low": P.price.asc(),
         "high": P.price.desc(),
         "area": P.area.desc(),
+        "ppm_low": (P.price / P.area).asc(),
+        "ppm_high": (P.price / P.area).desc(),
     }[sort]
 
 
@@ -171,7 +177,12 @@ def cards(db, items, user, stats=False):
 
 
 def catalog_page(db, user, conditions, by, page, size, stats=False):
-    total = db.scalar(select(func.count()).select_from(P).where(*conditions))
+    split = dict(
+        db.execute(
+            select(P.source_id.is_(None), func.count()).where(*conditions).group_by(P.source_id.is_(None))
+        ).all()
+    )
+    total = sum(split.values())
     items = db.scalars(
         select(P)
         .where(*conditions)
@@ -180,4 +191,10 @@ def catalog_page(db, user, conditions, by, page, size, stats=False):
         .limit(size)
         .offset((page - 1) * size)
     ).all()
-    return {"items": cards(db, items, user, stats), "total": total, "page": page, "size": size}
+    return {
+        "items": cards(db, items, user, stats),
+        "total": total,
+        "sources": {"csv": split.get(False, 0), "seller": split.get(True, 0)},
+        "page": page,
+        "size": size,
+    }

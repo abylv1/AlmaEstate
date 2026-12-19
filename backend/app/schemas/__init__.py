@@ -60,7 +60,8 @@ class Filters(BaseModel):
     renovation: Short | None = None
     source: Literal["csv", "seller"] | None = None
     seller_id: int | None = Field(None, ge=1, le=2147483647)
-    sort: Literal["new", "low", "high", "area"] = "new"
+    below_median: bool | None = None
+    sort: Literal["new", "low", "high", "area", "ppm_low", "ppm_high"] = "new"
     page: int = Field(1, ge=1, le=1000000)
     size: int = Field(12, ge=1, le=48)
 

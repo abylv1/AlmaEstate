@@ -655,16 +655,20 @@ footer .brand img {
   background: var(--tint);
 }
 .visual .source,
-.visual .like {
+.visual .card-actions {
   position: absolute;
   top: 14px;
 }
 .visual .source {
   left: 14px;
 }
-.visual .like {
+.visual .card-actions {
   right: 14px;
   z-index: 2;
+  display: flex;
+  gap: 8px;
+}
+.visual .card-actions .icon {
   box-shadow: 0 3px 12px #251a1b12;
   width: 37px;
   height: 37px;

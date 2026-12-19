@@ -5,6 +5,7 @@ import type { Item } from '../types';
 import { useSession } from '../hooks/session';
 import { api, price, fmt, errorOf } from '../services/api';
 import { streets, draw } from '../services/streets';
+import { CompareButton } from './Compare';
 
 import { t } from '../i18n';
 export function MapArt({ item, large = false }: { item: Item; large?: boolean }) {
@@ -84,10 +85,10 @@ export function Like({ item, label = false }: { item: Item; label?: boolean }) {
 }
 export function Source({ item }: { item: Item }) {
   return item.source === 'csv' ? (
-    <span className="source">
+    <span className="source" title={t('Актуальность продажи не подтверждена')}>
       <Database size={14} />
 
-      {t('Из базы CSV')}
+      {t('Архивное предложение')}
     </span>
   ) : (
     <span className="source verified">
@@ -108,7 +109,10 @@ export function Card({ item: p }: { item: Item }) {
       <div className="visual">
         {p.cover ? <img loading="lazy" src={p.cover} alt={t(p.title)} /> : <MapArt item={p} />}
         <Source item={p} />
-        <Like item={p} />
+        <div className="card-actions">
+          <CompareButton id={p.id} />
+          <Like item={p} />
+        </div>
       </div>
       <div className="card-copy">
         <div className="between row">

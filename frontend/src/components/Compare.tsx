@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Scale, Check, X } from 'lucide-react';
+import { add, remove, useCompare, LIMIT } from '../services/compare';
+import { price, useGet } from '../services/api';
+import { useSession } from '../hooks/session';
+import { Modal } from './UI';
+import type { CompareResult } from '../types';
+import { t } from '../i18n';
+
+let ask: ((id: number) => void) | null = null;
+
+/** "Сравнить" toggle. Works without signing in and independently of favourites. */
+export function CompareButton({ id, wide = false }: { id: number; wide?: boolean }) {
+  const ids = useCompare(),
+    { notify } = useSession();
+  const on = ids.includes(id);
+  function toggle() {
+    if (on) {
+      remove(id);
+      notify(t('Убрано из сравнения'));
+    } else if (add(id)) notify(t('Добавлено в сравнение') + ` · ${ids.length + 1}/${LIMIT}`);
+    else ask?.(id);
+  }
+  const title = on ? t('Убрать из сравнения') : t('Сравнить');
+  return (
+    <button
+      type="button"
+      className={(wide ? 'btn outline compare-btn' : 'icon compare-toggle') + (on ? ' on' : '')}
+      aria-pressed={on}
+      aria-label={title}
+      title={title}
+      onClick={toggle}
+    >
+      {on ? <Check size={wide ? 17 : 18} /> : <Scale size={wide ? 17 : 18} />}
+      {wide && <span>{on ? t('В сравнении') : t('Сравнить')}</span>}
+    </button>
+  );
+}
+
+/** Header link with the "Сравнение 2/3" counter. */
+export function CompareLink() {
+  const n = useCompare().length;
+  return (
+    <>
+      {t('Сравнение')}
+      {n > 0 && (
+        <span className="compare-count" aria-label={`${n} / ${LIMIT}`}>
+          {n}/{LIMIT}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Asked when a fourth flat is added: the person removes one; nothing is replaced automatically. */
+export function CompareHost() {
+  const [pending, set] = useState<number | null>(null);
+  const ids = useCompare(),
+    { notify } = useSession();
+  useEffect(() => {
+    ask = set;
+    return () => {
+      ask = null;
+    };
+  }, []);
+  const { data } = useGet<CompareResult>('/compare?ids=' + ids.join(','), pending !== null && ids.length > 0);
+  if (pending === null) return null;
+  function swap(out: number) {
+    remove(out);
+    add(pending!);
+    notify(t('Добавлено в сравнение'));
+    set(null);
+  }
+  return (
+    <Modal title={t('Сравнение заполнено')} close={() => set(null)}>
+      <div className="stack">
+        <p>{t('Уберите одну из выбранных квартир, чтобы добавить новую.')}</p>
+        <ul className="swap-list">
+          {ids.map((i) => {
+            const item = data?.items.find((x) => x.id === i);
+            return (
+              <li key={i} className="row between">
+                <span>
+                  <b>{item ? price(item.price) : '№ ' + i}</b>
+                  <small>{item ? `${t(item.title)} · № ${i}` : t('Объект недоступен')}</small>
+                </span>
+                <button type="button" className="btn outline" onClick={() => swap(i)}>
+                  <X size={15} />
+                  {t('Убрать')}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="row between">
+          <Link className="link" to="/compare" onClick={() => set(null)}>
+            {t('Открыть сравнение')}
+          </Link>
+          <button type="button" className="btn" onClick={() => set(null)}>
+            {t('Отмена')}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

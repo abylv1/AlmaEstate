@@ -54,7 +54,8 @@ def test_catalog_map_filter_parity(client):
     prices = [p["price"] for p in page["items"]]
     assert prices == sorted(prices)
     for p in page["items"]:
-        assert [p[k] for k in ["id", "lat", "lon", "price", "rooms", "area"]] in markers
+        flag = 1 if p["source"] == "seller" else 0
+        assert [*[p[k] for k in ["id", "lat", "lon", "price", "rooms", "area"]], flag] in markers
         assert p["rooms"] == 2 and p["district"] == f["district"] and 40 <= p["area"] <= 100
         assert f["price_min"] <= p["price"] <= f["price_max"]
     page2 = client.get("/api/properties", params={**f, "page": 2}).json()

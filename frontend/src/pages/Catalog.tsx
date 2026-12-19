@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { ArrowDownUp, Map, LayoutGrid, Heart, MapPin } from 'lucide-react';
+import { ArrowDownUp, Map, LayoutGrid, Heart, MapPin, BarChart3 } from 'lucide-react';
 import { useSession } from '../hooks/session';
 import { api, fmt, href, useGet, clean, useOptions } from '../services/api';
 import { Dropdown, Loading, Empty, Problem, Pages } from '../components/UI';
 import { SearchBar, Chips } from '../components/Filters';
 import { Grid } from '../components/Cards';
 import type { Page, Filters, Item } from '../types';
+import { Method } from '../components/Market';
 
 import { t } from '../i18n';
 export function Catalog({ favorites = false }: { favorites?: boolean }) {
@@ -28,14 +29,26 @@ export function Catalog({ favorites = false }: { favorites?: boolean }) {
     <main className="wrap catalog">
       {!favorites && (
         <>
-          <div className={home ? 'hero' : 'compact-search'}>
+          <div className={home ? 'hero hero-compact' : 'compact-search'}>
             {home && (
               <div className="hero-text">
-                <h1>{t('Ваша квартира в Алматы')}</h1>
-                <p>{t('Сравните цены, выберите район и найдите свой дом на карте.')}</p>
+                <h1>{t('Сравните цены на квартиры в Алматы')}</h1>
+                <p>{t('Цена за м² по районам, ваша квартира на фоне района и сравнение до трёх вариантов.')}</p>
               </div>
             )}
             <SearchBar filters={f} apply={apply} />
+            {home && (
+              <div className="hero-actions row">
+                <Link className="btn primary" to={href('/map', f)}>
+                  <Map size={17} />
+                  {t('Открыть карту цен')}
+                </Link>
+                <Link className="btn glass" to="/analytics">
+                  <BarChart3 size={17} />
+                  {t('Где хватает бюджета?')}
+                </Link>
+              </div>
+            )}
           </div>
           {options?.notice && <p className="reply multiline notice">{options.notice}</p>}
           <Chips filters={f} apply={apply} />
@@ -45,6 +58,11 @@ export function Catalog({ favorites = false }: { favorites?: boolean }) {
         <div className="row">
           <h2>{favorites ? t('Избранное') : t('Каталог квартир')}</h2>
           {data && <span className="count">{fmt(data.total)}</span>}
+          {data?.sources && data.total > 0 && (
+            <span className="muted source-split">
+              {t('Архивных')}: {fmt(data.sources.csv)} · {t('От продавцов')}: {fmt(data.sources.seller)}
+            </span>
+          )}
         </div>
         {!favorites && (
           <div className="row tools">
@@ -60,6 +78,8 @@ export function Catalog({ favorites = false }: { favorites?: boolean }) {
                 { value: 'low', label: t('Сначала дешевле') },
                 { value: 'high', label: t('Сначала дороже') },
                 { value: 'area', label: t('Сначала просторнее') },
+                { value: 'ppm_low', label: t('Дешевле за м²') },
+                { value: 'ppm_high', label: t('Дороже за м²') },
               ]}
             />
             <div className="switch row">
@@ -117,31 +137,45 @@ export function About() {
       <div className="hero">
         <div>
           <h1>{t('О проекте AlmaEstate')}</h1>
-          <p>{t('Жильё в Алматы на одной карте')}</p>
+          <p>{t('Понятные цены на квартиры в Алматы: карта, медианы районов и сравнение')}</p>
         </div>
       </div>
-      <h2>{t('Откуда берутся объявления')}</h2>
+      <h2>{t('Зачем нужен AlmaEstate')}</h2>
       <p>
         {t(
-          'Карточки «Из базы CSV» показывают исходные сведения из набора данных. Они нужны для сравнения цен и расположения. Актуальность продажи не подтверждена. Имена владельцев, номера телефонов, фотографии и адреса в файле отсутствуют.',
+          'Помочь покупателю в Алматы быстро понять, в каких районах хватает бюджета на нужную площадь, как цена конкретной квартиры соотносится с ценами района и чем отличаются два-три выбранных варианта.',
+        )}
+      </p>
+      <h2>{t('Источники данных')}</h2>
+      <p>
+        {t(
+          '«Архивное предложение» — запись из архива объявлений о продаже квартир в Алматы (CSV). Она нужна для сравнения цен и расположения. Актуальность продажи не подтверждена: квартира могла быть уже продана. Имён, телефонов, фотографий и адресов в архиве нет.',
         )}
       </p>
       <p>
         {t(
-          'Карточки «От продавца» добавляют пользователи. Перед публикацией администратор проверяет объявление. Уточняйте документы, цену и условия у владельца.',
+          '«От продавца» — объявления, которые добавили пользователи. Перед публикацией их проверяет администратор. Уточняйте документы, цену и условия у владельца. В счётчиках каталога и карты эти источники показаны отдельно.',
         )}
       </p>
-      <h2>{t('Что означают отметки')}</h2>
+      <h2>{t('Как определяется район')}</h2>
       <p>
         {t(
-          'Район и микрорайон или квартал объекта из базы определяются по его координатам и доступным границам OpenStreetMap. При отсутствии однозначного совпадения поле остаётся пустым. Звёздочка у этажа обозначает расхождение с этажностью дома. Условные коды без расшифровки сохранены как в исходном файле.',
+          'Район и микрорайон записи из архива определяются по её координатам и границам OpenStreetMap. Если совпадения нет, поле остаётся пустым, а такие записи не входят в медианы районов. Звёздочка у этажа обозначает расхождение с этажностью дома.',
+        )}
+      </p>
+      <h2>{t('Как мы считаем медиану')}</h2>
+      <Method />
+      <h2>{t('Ограничения архива')}</h2>
+      <p>
+        {t(
+          'Это цены предложений, а не сделок. Дата выгрузки архива неизвестна, поэтому мы не строим динамику цен по времени. Часть полей архива хранится в виде кодов без подтверждённой расшифровки: мы их не показываем, но сохраняем в базе. Фотографий, отзывов, рейтингов и оценок ИИ на сайте нет.',
         )}
       </p>
       <div className="row">
         <Link className="btn" to="/map">
           <MapPin size={16} />
 
-          {t('Открыть карту')}
+          {t('Открыть карту цен')}
         </Link>
         <Link className="btn outline" to="/catalog">
           {t('В каталог')}

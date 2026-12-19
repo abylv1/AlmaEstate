@@ -19,6 +19,9 @@ import { useSession } from '../hooks/session';
 import { Grid, MapArt, Like, Source, place } from '../components/Cards';
 import { Problem, Loading, Modal } from '../components/UI';
 import { MiniMap } from '../components/Geo';
+import { CompareButton } from '../components/Compare';
+import { MarketBox, known } from '../components/Market';
+import { NearbyBlock } from '../components/Nearby';
 import type { Detail } from '../types';
 
 import { t } from '../i18n';
@@ -156,25 +159,20 @@ export default function PropertyPage() {
     );
   if (!p) return <Loading />;
   const mine = user && (user.id === p.seller_id || user.role === 'admin');
-  const details = [
+  // Archive codes ("Код 2") have no confirmed dictionary: optional rows without a readable value are hidden.
+  const details: [string, string | number | null, boolean?][] = [
     [t('Комнаты'), p.rooms],
     [t('Общая площадь'), fmt(p.area) + t(' м²')],
     [t('Этаж'), (p.floor || '—') + t(' из ') + (p.floors || '—')],
     [t('Год постройки'), p.year],
-    [t('Тип дома'), p.building],
-    [t('Ремонт'), p.renovation],
-    [t('Мебель'), p.furniture],
-    [t('Санузел'), p.bathroom],
-    [t('Ипотека'), p.mortgage],
+    [t('Тип дома'), known(p.building), true],
+    [t('Ремонт'), known(p.renovation), true],
+    [t('Мебель'), known(p.furniture), true],
+    [t('Санузел'), known(p.bathroom), true],
+    [t('Ипотека'), known(p.mortgage), true],
     [t('Район'), p.district],
     [t('Микрорайон'), p.microdistrict],
-    [t('Адрес'), p.address],
-    ...(p.source === 'csv'
-      ? [
-          [t('Жилой комплекс'), p.complex_code],
-          [t('Общежитие'), p.dorm],
-        ]
-      : []),
+    [t('Адрес'), p.address, p.source === 'csv'],
   ];
   const back = loc.state?.from;
   return (
@@ -194,6 +192,7 @@ export default function PropertyPage() {
 
             {t('Поделиться')}
           </button>
+          <CompareButton id={p.id} wide />
           <Like item={p} />
         </div>
       </div>
@@ -231,16 +230,15 @@ export default function PropertyPage() {
           )}
           <h2>{t('Характеристики')}</h2>
           <dl className="facts">
-            {details.map(([label, v]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{v ? t(String(v)) : t('Не указано')}</dd>
-              </div>
-            ))}
+            {details
+              .filter(([, v, optional]) => v || !optional)
+              .map(([label, v]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{v ? t(String(v)) : t('Не указано')}</dd>
+                </div>
+              ))}
           </dl>
-          {p.source === 'csv' && (
-            <small>{t('Для части полей нет словаря значений. Коды показаны в исходном виде.')}</small>
-          )}
           {p.description && (
             <>
               <h2>{t('Описание')}</h2>
@@ -254,6 +252,7 @@ export default function PropertyPage() {
               <small>
                 {t('Координаты ·')} {p.lat}, {p.lon}
               </small>
+              <NearbyBlock id={p.id} />
             </>
           )}
           {p.original && (
@@ -270,6 +269,7 @@ export default function PropertyPage() {
               {price(Math.round(p.price / p.area))} {t('за м²')}
             </p>
           </div>
+          <MarketBox m={p.market} />
           <div className="traits">
             <span>
               {p.rooms}
@@ -310,8 +310,12 @@ export default function PropertyPage() {
             </>
           ) : (
             <>
-              <b>{t('Данные для сравнения')}</b>
-              <p className="muted">{t('В исходном файле нет контактов и фотографий. Продажа не подтверждена.')}</p>
+              <b>{t('Архивное предложение')}</b>
+              <p className="muted">
+                {t(
+                  'Запись из архива объявлений. Актуальность продажи не подтверждена, контактов и фотографий в архиве нет.',
+                )}
+              </p>
               <Link to="/catalog?source=seller" className="link">
                 {t('Объявления от продавцов')} <ChevronRight size={16} />
               </Link>

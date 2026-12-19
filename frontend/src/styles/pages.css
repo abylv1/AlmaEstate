@@ -1191,7 +1191,7 @@ a.chat-title:hover {
   }
 }
 /* Seller header carries an extra link: keep the post button compact so everything fits */
-@media (max-width: 1400px) {
+@media (max-width: 1640px) {
   .site-header:has(nav a[href='/seller']) .nav-actions .add {
     font-size: 0;
     gap: 0;

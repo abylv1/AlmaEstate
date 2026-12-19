@@ -1,0 +1,590 @@
+/* Price analytics, comparison and the compact first screen */
+.small {
+  font-size: 13px;
+}
+.hero.hero-compact {
+  min-height: 0;
+  padding: 34px 4.3% 28px;
+  gap: 20px;
+}
+.hero.hero-compact h1 {
+  font-size: clamp(30px, 3vw, 46px);
+}
+.hero.hero-compact p {
+  margin-top: 8px;
+}
+.hero-actions {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.btn.glass {
+  background: #ffffff1f;
+  color: white;
+  border: 1px solid #ffffff55;
+  backdrop-filter: blur(4px);
+}
+.btn.glass:hover {
+  background: #ffffff33;
+}
+.source-split {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Header */
+nav .compare-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.compare-count {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: var(--green);
+  color: white;
+}
+.more-menu {
+  min-width: 0;
+}
+.more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.more-btn.active {
+  color: var(--green);
+}
+.more-btn svg.flip {
+  transform: rotate(180deg);
+}
+.more-menu .dropdown-menu {
+  width: 200px;
+  top: calc(100% + 14px);
+}
+.more-menu .dropdown-menu li {
+  padding: 0;
+}
+.more-menu .dropdown-menu a {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+}
+.mobile-extra {
+  display: none;
+}
+.nav-actions .btn.outline.add {
+  background: var(--surface);
+  color: var(--green);
+  border: 1px solid var(--green);
+}
+.nav-actions .btn.outline.add:hover {
+  background: var(--tint);
+}
+.footer-links {
+  gap: 18px;
+}
+/* The main menu has seven items: switch to the burger menu before they stop fitting */
+@media (max-width: 1380px) {
+  .hamb,
+  .mobile-sell {
+    display: flex;
+  }
+  .nav {
+    justify-content: space-between;
+  }
+  nav {
+    display: none;
+  }
+  nav.open {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: stretch;
+    position: absolute;
+    top: 100%;
+    right: 3%;
+    width: min(340px, 94%);
+    padding: 22px 26px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    box-shadow: 0 16px 44px #2b1c1d28;
+    background: var(--surface);
+    font-size: 16px;
+  }
+  nav a.active:after {
+    display: none;
+  }
+  nav.open .more-menu {
+    display: none;
+  }
+  nav.open .mobile-extra {
+    display: block;
+  }
+  .nav-actions {
+    gap: 6px;
+  }
+}
+
+/* Compare toggles */
+.icon.compare-toggle {
+  box-shadow: 0 3px 12px #251a1b12;
+  width: 37px;
+  height: 37px;
+  color: var(--ink-2);
+}
+.icon.compare-toggle.on,
+.compare-btn.on {
+  color: white;
+  background: var(--green);
+  border-color: var(--green);
+}
+.map-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+}
+.map-item .map-link {
+  flex: 1;
+  border-top: 0;
+}
+.map-result small {
+  display: block;
+}
+
+/* Price against the district */
+.market-box {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px 16px;
+  background: var(--wash);
+  display: grid;
+  gap: 8px;
+}
+.market-box h3 {
+  font-size: 15px;
+}
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 750;
+  font-size: 16px;
+}
+.verdict.below {
+  color: #1f7a4d;
+}
+.verdict.above {
+  color: var(--green);
+}
+:root[data-theme='dark'] .verdict.below {
+  color: #4cc38a;
+}
+.market-box dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.market-box dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+.market-box dt {
+  color: var(--muted);
+}
+.market-box dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.method-link {
+  font-size: 14px;
+  width: fit-content;
+}
+.method p {
+  line-height: 1.55;
+}
+
+/* Nearby */
+.nearby {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+}
+.nearby-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.nearby-list li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.nearby-list li svg {
+  color: var(--green);
+  margin-top: 2px;
+}
+.nearby-list li.none {
+  opacity: 0.6;
+}
+.nearby-list small {
+  display: block;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Compare page */
+.compare-page,
+.analytics {
+  padding-top: 26px;
+}
+.compare-head h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(26px, 3vw, 36px);
+}
+.compare-head .row {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.danger-text {
+  color: var(--danger, #c62828);
+}
+.compare-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.compare-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  min-width: 620px;
+  font-size: 14px;
+}
+.compare-table th,
+.compare-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.compare-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.compare-table th[scope='row'],
+.compare-table thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+  width: 190px;
+  min-width: 130px;
+  color: var(--muted);
+  font-weight: 650;
+  box-shadow: 1px 0 0 var(--line);
+}
+.compare-table thead th {
+  min-width: 190px;
+}
+.compare-item {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding-right: 34px;
+}
+.compare-item a {
+  font-weight: 750;
+  color: var(--ink);
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.compare-item .icon {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  width: 32px;
+  height: 32px;
+}
+.compare-item .source {
+  width: fit-content;
+  white-space: nowrap;
+}
+.only-mob {
+  display: none !important;
+}
+.compare-table td.best {
+  background: var(--tint);
+  font-weight: 800;
+}
+.best-tag {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--green);
+  margin-top: 4px;
+}
+.swap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.swap-list li {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  gap: 10px;
+}
+.swap-list li span {
+  display: grid;
+}
+.swap-list small {
+  color: var(--muted);
+}
+
+/* Analytics */
+.analytics h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(28px, 3vw, 38px);
+}
+.analytics h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.district-table {
+  display: grid;
+}
+.dt-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.2fr) minmax(150px, 1fr) 110px minmax(160px, 1.4fr);
+  gap: 14px;
+  align-items: center;
+  padding: 12px 8px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 14px;
+}
+a.dt-row:hover {
+  background: var(--wash);
+}
+.dt-head {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  border-top: 0;
+}
+.dt-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.dt-median {
+  font-weight: 750;
+}
+.dt-median i {
+  display: block;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--green);
+  margin: 5px 0 3px;
+}
+.spread {
+  display: flex;
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--wash2);
+}
+.spread i {
+  display: block;
+  min-width: 3px;
+}
+.spread-legend {
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.spread-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.budget-form {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+  gap: 12px;
+  align-items: end;
+}
+.budget-form .btn {
+  min-height: 46px;
+}
+.budget-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.budget-list li {
+  padding: 10px 4px;
+  border-top: 1px solid var(--line);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.budget-list li > span:first-child {
+  display: grid;
+}
+.budget-list small {
+  color: var(--muted);
+}
+.similar-box {
+  border: 1px solid var(--line);
+  background: var(--wash);
+  border-radius: 16px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+.similar-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.similar-facts dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.similar-facts dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+.fading {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+label.check {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+label.check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--green);
+  flex-shrink: 0;
+}
+label.check span {
+  display: grid;
+  gap: 2px;
+}
+label.check small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.fields .wide-field {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .budget-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .budget-form .btn {
+    grid-column: 1 / -1;
+  }
+  .similar-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dt-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .dt-head {
+    display: none;
+  }
+  .dt-row .spread {
+    grid-column: 1 / -1;
+  }
+  .only-mob {
+    display: block !important;
+  }
+  .budget-form .wide-mob {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 560px) {
+  .hero.hero-compact {
+    padding: 22px 16px 18px;
+  }
+  .hero-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .compare-table th[scope='row'],
+  .compare-table thead th:first-child {
+    width: 110px;
+    min-width: 110px;
+    font-size: 12px;
+  }
+  .compare-table thead th {
+    min-width: 170px;
+  }
+  .compare-item .source {
+    display: none;
+  }
+}
+
+@media print {
+  .site-header,
+  footer,
+  .no-print,
+  .toast,
+  .method-link {
+    display: none !important;
+  }
+  body {
+    background: white;
+    color: black;
+  }
+  .compare-scroll {
+    overflow: visible;
+    border: 0;
+  }
+  .compare-table {
+    min-width: 0;
+    font-size: 11px;
+  }
+  .compare-table th[scope='row'] {
+    position: static;
+  }
+}

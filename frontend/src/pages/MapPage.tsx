@@ -6,9 +6,10 @@ import Supercluster from 'supercluster';
 import { useMap, center, locationIcon } from '../components/Geo';
 import { Fields, changed } from '../components/Filters';
 import { Problem } from '../components/UI';
+import { CompareButton } from '../components/Compare';
 import { api, clean, fmt, href, price, short, useGet } from '../services/api';
 import { useSession } from '../hooks/session';
-import type { MarkerRow, Point, Filters } from '../types';
+import type { MarkerRow, Point, Filters, Page, Item } from '../types';
 import { bands, bandOf, perMeter } from '../services/bands';
 
 import { t } from '../i18n';
@@ -37,10 +38,21 @@ function Legend() {
               {t('Площадь не указана')}
             </li>
           </ul>
-          <p>{t('Кружок с числом — несколько квартир рядом, цвет показывает их среднюю цену за м².')}</p>
+          <p>
+            {t('Кружок с числом — несколько квартир рядом, цвет показывает их среднюю цену за м².')}{' '}
+            {t('Это среднее группы точек, а не медиана района.')}
+          </p>
         </>
       )}
     </div>
+  );
+}
+function SourceSplit({ rows }: { rows: MarkerRow[] }) {
+  const sellers = rows.filter((r) => r[6] === 1).length;
+  return (
+    <small className="muted">
+      {t('Архивных')}: {fmt(rows.length - sellers)} · {t('От продавцов')}: {fmt(sellers)}
+    </small>
   );
 }
 function fit(map: L.Map, rows: MarkerRow[], all = false) {
@@ -59,6 +71,9 @@ export default function MapPage() {
   const active = useMemo(() => clean({ ...Object.fromEntries(params), page: '', size: '', focus: '' }), [params]);
   const [f, set] = useState<Filters>(active);
   const { data, error, isFetching } = useGet<MarkerRow[]>(href('/markers', active));
+  // The list and the map share one selection; records without coordinates exist only in the list.
+  const { data: listed } = useGet<Page<Item>>(href('/properties', { ...active, size: '1', sort: '' }));
+  const hidden = listed && data ? listed.total - data.length : 0;
   const previous = useRef('');
   useEffect(() => {
     const id = setTimeout(() => {
@@ -186,7 +201,15 @@ export default function MapPage() {
           {error ? (
             <Problem error={error} />
           ) : (
-            <b>{isFetching ? t('Ищем…') : fmt(data?.length || 0) + t(' на карте')}</b>
+            <div>
+              <b>{isFetching ? t('Ищем…') : fmt(data?.length || 0) + t(' на карте')}</b>
+              {!isFetching && data && data.length > 0 && <SourceSplit rows={data} />}
+              {!isFetching && hidden > 0 && (
+                <small className="muted">
+                  {t('Без координат, только в списке')}: {fmt(hidden)}
+                </small>
+              )}
+            </div>
           )}
           <Link className="btn" to={href('/catalog', f)}>
             <List size={17} />
@@ -239,27 +262,25 @@ export default function MapPage() {
               </button>
             </div>
             {picked.map((r) => (
-              <Link
-                key={r[0]}
-                to={'/property/' + r[0]}
-                state={{ from: '/map?' + params.toString() }}
-                className="map-link"
-              >
-                <div>
-                  <strong>{price(r[3])}</strong>
-                  <p>
-                    {r[4]}
-                    {t('-комн. ·')} {r[5]} {t('м² · №')} {r[0]}
-                  </p>
-                  {perMeter(r[3], r[5]) > 0 && (
-                    <p className="ppm">
-                      <i className={'dot band-' + bandOf(perMeter(r[3], r[5]))} />
-                      {fmt(Math.round(perMeter(r[3], r[5])))} {t('₸/м²')}
+              <div className="map-item" key={r[0]}>
+                <Link to={'/property/' + r[0]} state={{ from: '/map?' + params.toString() }} className="map-link">
+                  <div>
+                    <strong>{price(r[3])}</strong>
+                    <p>
+                      {r[4]}
+                      {t('-комн. ·')} {r[5]} {t('м² · №')} {r[0]}
                     </p>
-                  )}
-                </div>
-                <ArrowUpRight />
-              </Link>
+                    {perMeter(r[3], r[5]) > 0 && (
+                      <p className="ppm">
+                        <i className={'dot band-' + bandOf(perMeter(r[3], r[5]))} />
+                        {fmt(Math.round(perMeter(r[3], r[5])))} {t('₸/м²')}
+                      </p>
+                    )}
+                  </div>
+                  <ArrowUpRight />
+                </Link>
+                <CompareButton id={r[0]} />
+              </div>
             ))}
           </div>
         )}

@@ -1,13 +1,14 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Heart, Menu, UserRound, Plus, X, MapPin, Globe, Moon, Sun, MessageCircle } from 'lucide-react';
+import { Menu, UserRound, Plus, X, MapPin, Globe, Moon, Sun, MessageCircle, ChevronDown } from 'lucide-react';
 import '@fontsource-variable/manrope';
 import 'leaflet/dist/leaflet.css';
 import './styles/main.css';
 import './styles/pages.css';
 import './styles/mobile.css';
+import './styles/market.css';
 
 // Scrolling with a mouse wheel or trackpad over a focused number field must scroll
 // the page, not silently change the number.
@@ -23,6 +24,7 @@ import { Session, useSession } from './hooks/session';
 import { Guard, Empty, Loading, Dropdown } from './components/UI';
 import { AskHost } from './components/Ask';
 import { Presence } from './components/Presence';
+import { CompareHost, CompareLink } from './components/Compare';
 import { Catalog, About } from './pages/Catalog';
 import { Auth } from './pages/Auth';
 import { ApiError, useGet } from './services/api';
@@ -34,6 +36,8 @@ const Editor = lazy(() => import('./pages/Editor'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Business = lazy(() => import('./pages/Business'));
 const Chats = lazy(() => import('./pages/Chats'));
+const Compare = lazy(() => import('./pages/Compare'));
+const Analytics = lazy(() => import('./pages/Analytics'));
 
 const client = new QueryClient({
   defaultOptions: {
@@ -105,6 +109,48 @@ function LangSwitch() {
     />
   );
 }
+/** Secondary pages live in a small "Ещё" menu (and in the footer). */
+function More() {
+  const [open, show] = useState(false),
+    box = useRef<HTMLDivElement>(null),
+    loc = useLocation();
+  useEffect(() => show(false), [loc.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => box.current && !box.current.contains(e.target as Node) && show(false);
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+  return (
+    <div className="dropdown more-menu" ref={box} onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        className={'more-btn' + (['/business', '/about'].includes(loc.pathname) ? ' active' : '')}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => show(!open)}
+        onKeyDown={(e) => e.key === 'Escape' && show(false)}
+      >
+        {t('Ещё')}
+        <ChevronDown size={15} className={open ? 'flip' : ''} />
+      </button>
+      {open && (
+        <ul className="area-menu dropdown-menu" role="menu">
+          <li role="none">
+            <Link role="menuitem" to="/business">
+              {t('Для бизнеса')}
+            </Link>
+          </li>
+          <li role="none">
+            <Link role="menuitem" to="/about">
+              {t('О проекте')}
+            </Link>
+          </li>
+        </ul>
+      )}
+    </div>
+  );
+}
 function Header() {
   const { user } = useSession(),
     [open, toggle] = useState(false),
@@ -118,15 +164,22 @@ function Header() {
       <div className="wrap nav">
         <Brand />
         <nav className={open ? 'open' : ''} onClick={() => toggle(false)}>
-          <NavLink end to="/">
-            {t('Главная')}
-          </NavLink>
+          <NavLink to="/map">{t('Карта цен')}</NavLink>
           <NavLink to="/catalog">{t('Каталог')}</NavLink>
-          <NavLink to="/map">{t('Карта')}</NavLink>
-          <NavLink to="/business">{t('Для бизнеса')}</NavLink>
-          <NavLink to="/about">{t('О проекте')}</NavLink>
+          <NavLink to="/analytics">{t('Аналитика')}</NavLink>
+          <NavLink to="/compare" className="compare-link">
+            <CompareLink />
+          </NavLink>
+          <NavLink to="/favorites">{t('Избранное')}</NavLink>
           {user?.role === 'admin' && <NavLink to="/admin">{t('Управление')}</NavLink>}
           {user?.role === 'seller' && <NavLink to="/seller">{t('Мои объекты')}</NavLink>}
+          <More />
+          <NavLink className="mobile-extra" to="/business">
+            {t('Для бизнеса')}
+          </NavLink>
+          <NavLink className="mobile-extra" to="/about">
+            {t('О проекте')}
+          </NavLink>
           {user?.role !== 'admin' && (
             <Link className="mobile-sell" to="/sell">
               {t('Подать объявление')}
@@ -137,11 +190,8 @@ function Header() {
           <LangSwitch />
           <ThemeSwitch />
           {user && user.role !== 'admin' && <ChatLink />}
-          <Link aria-label={t('Избранное')} className="icon" to="/favorites">
-            <Heart size={21} />
-          </Link>
           {user?.role !== 'admin' && (
-            <Link className="btn add" to="/sell">
+            <Link className="btn outline add" to="/sell">
               <Plus size={18} />
 
               {t('Подать объявление')}
@@ -165,6 +215,7 @@ function App() {
     <Session>
       <Header />
       <AskHost />
+      <CompareHost />
       <Presence />
       <Suspense fallback={<Loading />}>
         <Routes>
@@ -173,6 +224,8 @@ function App() {
           <Route path="/about" element={<About />} />
           <Route path="/business" element={<Business />} />
           <Route path="/map" element={<MapPage />} />
+          <Route path="/compare" element={<Compare />} />
+          <Route path="/analytics" element={<Analytics />} />
           <Route path="/auth" element={<Auth />} />
           <Route path="/property/:id" element={<PropertyPage key={loc.pathname} />} />
           <Route
@@ -256,7 +309,10 @@ function App() {
               {t('Алматы, Казахстан')}
             </div>
             <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors · ODbL</a>
-            <Link to="/about">{t('Источники данных')}</Link>
+            <span className="row footer-links">
+              <Link to="/about">{t('О проекте и источники')}</Link>
+              <Link to="/business">{t('Для бизнеса')}</Link>
+            </span>
           </div>
         </footer>
       )}

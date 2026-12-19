@@ -23,6 +23,7 @@ from app.models import Property as P
 from app.schemas import Filters, Message
 from app.services.catalog import cards, catalog_page, fetch, matching, ordering, visible
 from app.services.geography import address
+from app.services.market import benchmark
 
 router = APIRouter(tags=["Каталог"])
 QueryFilters = Annotated[Filters, Query()]
@@ -35,9 +36,9 @@ def properties(f: QueryFilters, db: DB, user: Visitor):
 
 @router.get("/markers")
 def markers(f: QueryFilters, db: DB):
-    """Each row contains [id, latitude, longitude, price (KZT), rooms, area]."""
+    """Each row contains [id, latitude, longitude, price (KZT), rooms, area, 1 if from a seller]."""
     rows = db.execute(
-        select(P.id, P.lat, P.lon, P.price, P.rooms, P.area)
+        select(P.id, P.lat, P.lon, P.price, P.rooms, P.area, case((P.source_id.is_(None), 1), else_=0))
         .where(*matching(f), P.lat.is_not(None))
         .order_by(P.id)
     ).all()
@@ -66,8 +67,9 @@ def options(db: DB):
                 .order_by(P.microdistrict)
             )
         ],
-        "buildings": values(P.building),
-        "renovations": values(P.renovation),
+        # Archive codes ("Код 2") have no confirmed dictionary, so they are not offered as filters.
+        "buildings": [v for v in values(P.building) if not v.startswith("Код ")],
+        "renovations": [v for v in values(P.renovation) if not v.startswith("Код ")],
     }
 
 
@@ -113,6 +115,7 @@ def detail(ident: int, db: DB, user: Visitor):
         .limit(3)
     ).all()
     result["similar"] = cards(db, similar, user)
+    result["market"] = benchmark(db, p)
     return result
 
 

@@ -23,6 +23,12 @@ class Config(BaseSettings):
     media_storage: Literal["disk", "database"] = "disk"
     # true behind Netlify/Render: take the visitor's IP for rate limits from proxy headers.
     proxy_client_ip: bool = False
+    # Date the CSV archive was exported from its source (YYYY-MM-DD). Unknown when empty.
+    data_export_date: str | None = None
+    # Points of interest within 1 km of a flat: "overpass" asks the public OpenStreetMap
+    # Overpass API once per location and caches the answer; "off" hides the section.
+    nearby_source: Literal["overpass", "off"] = "overpass"
+    overpass_url: str = "https://overpass-api.de/api/interpreter"
 
     def db_url(self):
         from sqlalchemy.engine import URL

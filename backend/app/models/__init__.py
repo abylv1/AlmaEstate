@@ -235,3 +235,12 @@ class SiteSettings(Base):
     support_email: Mapped[str | None]
     notice: Mapped[str | None]
     __table_args__ = (CheckConstraint("id = 1"),)
+
+
+class NearbyCache(Base):
+    """Points of interest within 1 km of a rounded location, as fetched from OpenStreetMap."""
+
+    __tablename__ = "nearby_cache"
+    key: Mapped[str] = col(primary_key=True)
+    data: Mapped[dict] = col(JSONB)
+    fetched_at: Mapped[datetime] = stamp()

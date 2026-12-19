@@ -20,6 +20,7 @@ export const labels: Filters = {
   building: t('Тип дома'),
   renovation: t('Ремонт'),
   source: t('Источник'),
+  below_median: t('Цена за м²'),
   sort: t('Порядок'),
   seller_id: t('Продавец'),
 };
@@ -34,9 +35,11 @@ export const display = (k: string, v: string) =>
           ? roomLabel(v)
           : k === 'source'
             ? v === 'csv'
-              ? t('Из базы CSV')
+              ? t('Архивные предложения')
               : t('От продавца')
-            : t(v);
+            : k === 'below_median'
+              ? t('Ниже медианы района')
+              : t(v);
 type Props = { filters: Filters; apply: (next: Filters) => void };
 type FieldsProps = { value: Filters; change: (k: string, v: string) => void };
 const numberKeys = ['price_min', 'price_max', 'area_min', 'area_max', 'year', 'floor', 'floors'];
@@ -105,9 +108,20 @@ export function Fields({ value: f, change }: FieldsProps) {
           choices={[
             { value: '', label: t('Все объекты') },
             { value: 'seller', label: t('От продавца') },
-            { value: 'csv', label: t('Из базы CSV') },
+            { value: 'csv', label: t('Архивные предложения') },
           ]}
         />
+      </label>
+      <label className="check wide-field">
+        <input
+          type="checkbox"
+          checked={f.below_median === 'true'}
+          onChange={(e) => change('below_median', e.target.checked ? 'true' : '')}
+        />
+        <span>
+          {t('Ниже медианы района')}
+          <small>{t('Цена за м² ниже медианы архивных предложений своего района')}</small>
+        </span>
       </label>
     </div>
   );

@@ -138,6 +138,9 @@ def import_csv(path=None):
         for model, batch in ((ImportRow, raw), (Property, listings)):
             for part in range(0, len(batch), 500):
                 db.execute(insert(model.__table__), batch[part : part + 500])
+    from app.services.market import forget
+
+    forget()
     return dict(summary)
 
 

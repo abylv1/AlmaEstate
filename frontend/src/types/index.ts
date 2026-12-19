@@ -47,11 +47,73 @@ export type Detail = Item & {
   complex_code: string | null;
   dorm: string | null;
   similar: Item[];
+  market: Market;
   line?: number;
   original?: Record<string, string>;
   issues?: string[];
 };
-export type Page<T> = { items: T[]; page: number; total: number; size: number };
+export type Page<T> = {
+  items: T[];
+  page: number;
+  total: number;
+  size: number;
+  sources?: { csv: number; seller: number };
+};
+export type SourceInfo = { name: string; exported: string | null; imported: string | null };
+/** A flat's price per m² against the median of its district (archived offers only). */
+export type Market = {
+  ppm: number | null;
+  district: string | null;
+  median: number | null;
+  count: number;
+  deviation: number | null;
+  status: 'below' | 'above' | 'level' | 'insufficient';
+  reason: 'unknown_district' | 'invalid_record' | 'small_sample' | null;
+  own_source: 'csv' | 'seller';
+  source: SourceInfo;
+  min_sample: number;
+};
+export type NearbyKind = 'school' | 'kindergarten' | 'shop' | 'park' | 'mall' | 'theatre' | 'museum';
+export type Nearby = {
+  radius: number;
+  groups: Record<NearbyKind, { count: number; nearest: { name: string | null; distance: number }[] }>;
+  fetched_at: string;
+  stale?: boolean;
+};
+export type CompareItem = Item & { market: Market; nearby: Nearby | null };
+export type CompareResult = { items: CompareItem[]; missing: number[]; source: SourceInfo };
+export type DistrictStat = {
+  district: string;
+  median: number | null;
+  count: number;
+  bands: number[];
+  sellers: number;
+  p25?: number;
+  p75?: number;
+};
+export type DistrictTable = {
+  districts: DistrictStat[];
+  excluded: number;
+  edges: number[];
+  min_sample: number;
+  source: SourceInfo;
+};
+export type Budget = {
+  districts: { district: string | null; csv: number; seller: number }[];
+  similar: {
+    district: string;
+    rooms: number | null;
+    area_min: number | null;
+    area_max: number | null;
+    ppm: number | null;
+    price: number | null;
+    count: number;
+    within_budget: number;
+    district_median: number | null;
+    min_sample: number;
+  } | null;
+  source: SourceInfo;
+};
 export type Filters = Record<string, string>;
 export type Options = {
   notice: string | null;
@@ -63,7 +125,7 @@ export type Options = {
   renovations: string[];
 };
 export type Point = [number, number];
-export type MarkerRow = [number, number, number, number, number, number];
+export type MarkerRow = [number, number, number, number, number, number, number];
 export type Inquiry = {
   id: number;
   title: string;
