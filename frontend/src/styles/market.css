@@ -588,3 +588,68 @@ label.check small {
     position: static;
   }
 }
+
+/* Floating compare button */
+.compare-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 34px #1d111238;
+  animation: dock-in 0.2s ease-out;
+}
+.compare-dock .btn {
+  border-radius: 999px;
+  min-height: 46px;
+  padding: 0 20px;
+  gap: 9px;
+  font-size: 16px;
+}
+.compare-dock .icon {
+  width: 40px;
+  height: 40px;
+}
+.dock-count {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #ffffff33;
+}
+@keyframes dock-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+body:has(.compare-dock) .toast {
+  bottom: 96px;
+}
+
+.compare-dock.on-map {
+  left: 16px;
+  bottom: 28px;
+  transform: none;
+  animation: none;
+}
+@media (max-width: 560px) {
+  .compare-dock.on-map .dock-label {
+    display: none;
+  }
+  .compare-dock.on-map .btn {
+    padding: 0 14px;
+  }
+}
+@media (min-width: 861px) {
+  .compare-dock.on-map {
+    left: calc(354px + 16px);
+  }
+}

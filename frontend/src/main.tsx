@@ -24,7 +24,7 @@ import { Session, useSession } from './hooks/session';
 import { Guard, Empty, Loading, Dropdown } from './components/UI';
 import { AskHost } from './components/Ask';
 import { Presence } from './components/Presence';
-import { CompareHost, CompareLink } from './components/Compare';
+import { CompareHost, CompareDock } from './components/Compare';
 import { Catalog, About } from './pages/Catalog';
 import { Auth } from './pages/Auth';
 import { ApiError, useGet } from './services/api';
@@ -167,9 +167,6 @@ function Header() {
           <NavLink to="/map">{t('Карта цен')}</NavLink>
           <NavLink to="/catalog">{t('Каталог')}</NavLink>
           <NavLink to="/analytics">{t('Аналитика')}</NavLink>
-          <NavLink to="/compare" className="compare-link">
-            <CompareLink />
-          </NavLink>
           <NavLink to="/favorites">{t('Избранное')}</NavLink>
           {user?.role === 'admin' && <NavLink to="/admin">{t('Управление')}</NavLink>}
           {user?.role === 'seller' && <NavLink to="/seller">{t('Мои объекты')}</NavLink>}
@@ -216,6 +213,7 @@ function App() {
       <Header />
       <AskHost />
       <CompareHost />
+      <CompareDock />
       <Presence />
       <Suspense fallback={<Loading />}>
         <Routes>

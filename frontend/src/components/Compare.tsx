@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Scale, Check, X } from 'lucide-react';
-import { add, remove, useCompare, LIMIT } from '../services/compare';
+import { add, clear, remove, useCompare, LIMIT } from '../services/compare';
 import { price, useGet } from '../services/api';
 import { useSession } from '../hooks/session';
 import { Modal } from './UI';
@@ -38,18 +38,34 @@ export function CompareButton({ id, wide = false }: { id: number; wide?: boolean
   );
 }
 
-/** Header link with the "Сравнение 2/3" counter. */
-export function CompareLink() {
-  const n = useCompare().length;
+/** Floating "Сравнить 2/3" button at the bottom of the screen while flats are selected. */
+export function CompareDock() {
+  const ids = useCompare(),
+    loc = useLocation();
+  if (!ids.length || loc.pathname === '/compare' || loc.pathname.startsWith('/chats')) return null;
   return (
-    <>
-      {t('Сравнение')}
-      {n > 0 && (
-        <span className="compare-count" aria-label={`${n} / ${LIMIT}`}>
-          {n}/{LIMIT}
+    <div
+      className={'compare-dock no-print' + (loc.pathname === '/map' ? ' on-map' : '')}
+      role="region"
+      aria-label={t('Сравнение')}
+    >
+      <Link className="btn primary" to="/compare" state={{ from: loc.pathname + loc.search }}>
+        <Scale size={18} />
+        <span className="dock-label">{t('Сравнить')}</span>
+        <span className="dock-count">
+          {ids.length}/{LIMIT}
         </span>
-      )}
-    </>
+      </Link>
+      <button
+        type="button"
+        className="icon"
+        aria-label={t('Очистить сравнение')}
+        title={t('Очистить сравнение')}
+        onClick={clear}
+      >
+        <X size={17} />
+      </button>
+    </div>
   );
 }
 

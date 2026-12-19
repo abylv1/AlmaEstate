@@ -762,5 +762,6 @@
   "медиана ₸/м² по корректным архивным предложениям района; не меньше 5 записей": "median ₸/m² over valid archived offers in the district; at least 5 records",
   "от продавцов": "from sellers",
   "половина записей": "middle half",
-  "Без координат, только в списке": "No coordinates, list only"
+  "Без координат, только в списке": "No coordinates, list only",
+  "Очистить сравнение": "Clear comparison"
 }
